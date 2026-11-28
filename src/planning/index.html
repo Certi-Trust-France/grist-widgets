@@ -363,6 +363,113 @@
     .uo-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; padding: 1px 2px; border-radius: 3px; }
     .uo-row.on { background: #eef2ff; }
     .uo-row .chk-line { gap: 2px 6px; }
+
+    /* ── Colonne Prévisions (table Previsions_missions) : ne bloque aucun évaluateur ── */
+    #planning-table th.prev-col, #planning-table td.prev-col {
+      position: sticky; left: 62px; width: 112px; min-width: 112px; max-width: 112px;
+      border-right: 2px solid #d1d5db;
+    }
+    #planning-table thead th.corner.prev-col { left: 62px; width: 112px; min-width: 112px; max-width: 112px; z-index: 30 !important; text-align: center; }
+    .row-day td.prev-col           { z-index: 10; padding: 0 1px; background: #fdf4ff; }
+    .row-weekend td.prev-col       { background: #e8eef7; }
+    .row-holiday td.prev-col       { background: #fef9c3; }
+    .row-today td.prev-col         { background: #fae8ff !important; }
+    .row-month td.prev-col         { z-index: 10; background: #1e3a8a; padding: 0; }
+    #planning-table tfoot td.prev-col { z-index: 25; background: #f8fafc; }
+    td.pv-edit { cursor: copy; }
+    .pv-row { display: flex; gap: 1px; height: 100%; align-items: center; }
+    .pv-chip {
+      flex: 1 1 0; min-width: 0; height: 16px; line-height: 14px; padding: 0 3px;
+      border: 1px dashed #a21caf; border-left: 3px solid #6b7280; border-radius: 3px; background: #fff;
+      font-size: 9px; font-weight: 700; color: #1f2937; cursor: pointer;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pv-chip.pv-clos { opacity: .6; font-style: italic; }
+
+    /* ── Fenêtre fiche mission (reprise de revue-dossier) ── */
+    .fm-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(15,23,42,.35); display: none;
+      align-items: flex-start; justify-content: center; padding: 3vh 8px; }
+    .fm-overlay.on { display: flex; }
+    .fm-modal { --marine:#1e3a8a; --pale:#eef2f7; --txt:#1f2937; --bord:#cbd5e1; --gris:#64748b; --ko:#b91c1c;
+      background: #f1f5f9; color: var(--txt); border-radius: 8px; box-shadow: 0 12px 32px rgba(15,23,42,.3);
+      width: min(980px, 100%); max-height: 94vh; overflow: auto; font-size: 12px; }
+    .fm-modal button, .fm-modal select, .fm-modal input { font-family: inherit; }
+    .fm-hd { position: sticky; top: 0; z-index: 1; background: var(--marine); color: #fff; padding: 8px 12px;
+      display: flex; align-items: baseline; gap: 8px; }
+    .fm-hd b { font-size: 14px; }
+    .fm-hd small { opacity: .85; font-size: 11.5px; }
+    .fm-x { margin-left: auto; align-self: center; border: none; background: rgba(255,255,255,.16); color: #fff;
+      border-radius: 4px; width: 24px; height: 24px; cursor: pointer; font-size: 13px; }
+    .fm-x:hover { background: rgba(255,255,255,.3); }
+    .fm-bd { padding: 10px 12px 12px; }
+    .fm-input { width: 100%; border: 1px solid var(--bord); border-radius: 4px; padding: 4px 6px; font-size: 12px; background: #fff; color: var(--txt); }
+    .fm-pv { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #fdf4ff;
+      border: 1px dashed #a21caf; border-radius: 6px; padding: 6px 9px; }
+    .fm-pv input { border: 1px solid var(--bord); border-radius: 4px; padding: 3px 6px; font-size: 12px; background: #fff; color: var(--txt); }
+    .fm-pv input[type=text] { flex: 1 1 200px; }
+    .fm-btn { border: 1px solid var(--bord); background: #fff; color: var(--txt); border-radius: 4px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
+    .fm-btn:hover { background: #eef2ff; }
+    .fm-btn.primary { background: var(--marine); border-color: var(--marine); color: #fff; }
+    .fm-btn.danger { color: var(--ko); }
+    .fm-note { color: var(--gris); font-size: 11px; margin: 6px 0; line-height: 1.45; }
+    .fm-err { color: var(--ko); font-size: 11px; min-height: 14px; margin-top: 4px; }
+    .fm-ft { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }
+    .fm-modal .info { color: var(--gris); font-size: 11.5px; }
+    .fm-cartes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .fm-carte { background: #fff; border: 1px solid var(--bord); border-radius: 8px; box-shadow: 0 1px 2px rgba(15,23,42,.10); padding: 8px 9px; width: 230px; }
+    .fm-carte.fm-ext .fm-tri { background: var(--gris); }
+    .fm-carte.fm-plus { border: 1px dashed var(--bord); box-shadow: none; }
+    .fm-ent { display: flex; align-items: center; gap: 7px; }
+    .fm-tri { flex: 0 0 auto; width: 28px; height: 20px; border-radius: 4px; background: var(--marine); color: #fff;
+      font-weight: 700; font-size: 10.5px; display: flex; align-items: center; justify-content: center; }
+    .fm-q { flex: 1 1 auto; min-width: 0; }
+    .fm-q b { display: block; font-size: 12px; line-height: 1.2; }
+    .fm-q small { font-size: 10px; color: var(--gris); }
+    .fm-j { font-size: 10.5px; color: var(--gris); white-space: nowrap; }
+    .fm-btn-retirer { border: none; background: transparent; color: var(--bord); font-size: 13px; font-weight: 700;
+      line-height: 1; cursor: pointer; padding: 2px 3px; }
+    .fm-btn-retirer:hover { color: var(--ko); }
+    .fm-jalonsMission { background: #fff; border: 1px solid var(--bord); border-radius: 8px; padding: 7px 9px; margin: 6px 0 8px; }
+    .fm-jmligne { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; padding: 4px 0; border-bottom: 1px solid var(--pale); }
+    .fm-jmligne:last-child { border-bottom: none; }
+    .fm-jmlabel { flex: 0 0 85px; font-size: 10.5px; font-weight: 700; color: var(--txt); display: flex; align-items: center; gap: 4px; }
+    .fm-jmhide { border: none; background: transparent; color: var(--bord); font-size: 10.5px; cursor: pointer; padding: 0; }
+    .fm-jmhide:hover { color: var(--ko); }
+    .fm-jmchips { flex: 1 1 180px; display: flex; flex-wrap: wrap; gap: 4px; }
+    .fm-jmchip { display: inline-flex; align-items: center; gap: 4px; background: var(--pale); border-left: 3px solid var(--bord);
+      border-radius: 4px; padding: 1px 6px; font-size: 10px; }
+    .fm-jmx { border: none; background: transparent; color: var(--gris); font-size: 10.5px; cursor: pointer; padding: 0 1px; line-height: 1; }
+    .fm-jmx:hover { color: var(--ko); }
+    .fm-jmvide { font-size: 10px; color: var(--gris); font-style: italic; }
+    .fm-jmajout { flex: 0 0 auto; display: flex; gap: 4px; align-items: center; }
+    .fm-jmajout select, .fm-jmajout input[type=date] { border: 1px solid var(--bord); border-radius: 5px; padding: 2px 4px; font-size: 10px; background: #fff; color: var(--txt); }
+    .fm-jmajout button { border: none; background: var(--marine); color: #fff; font-size: 10.5px; font-weight: 700;
+      border-radius: 5px; width: 19px; height: 19px; cursor: pointer; line-height: 1; }
+    .fm-jmreset { border: none; background: transparent; color: var(--marine); font-size: 10px; cursor: pointer; padding: 4px 0 0; }
+    .fm-roles { display: flex; gap: 3px; margin-top: 6px; }
+    .fm-roles button { flex: 1 1 auto; border: 1px solid var(--bord); background: #fff; color: var(--gris);
+      border-radius: 4px; padding: 2px 0; font-size: 10.5px; font-weight: 600; cursor: pointer; }
+    .fm-roles button.on { background: var(--marine); border-color: var(--marine); color: #fff; }
+    .fm-jours { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+    .fm-jr { border: 1px solid var(--bord); border-radius: 5px; padding: 2px 6px; font-size: 10px; cursor: pointer; color: #fff; text-align: left; }
+    .fm-jr small { display: block; font-size: 9px; opacity: .85; }
+    .fm-jr.fm-libre { border-style: dashed; color: var(--ko); border-color: var(--ko); background: transparent !important; }
+    .fm-jr.fm-editing { outline: 2px solid var(--marine); outline-offset: 1px; }
+    .fm-jrplus { display: inline-flex; align-items: center; gap: 4px; border: 1px dashed var(--bord); border-radius: 5px;
+      padding: 2px 6px; color: var(--gris); font-size: 10px; }
+    .fm-jrplus span { font-weight: 700; font-size: 12px; line-height: 1; }
+    .fm-jrplus input[type=date] { border: none; background: transparent; font-size: 10px; width: 92px; color: var(--gris); }
+    .fm-ajoutEval { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+    .fm-ajoutEval select, .fm-ajoutEval input[type=date] { border: 1px solid var(--bord); border-radius: 5px; padding: 2px 4px; font-size: 10.5px; background: #fff; color: var(--txt); }
+    .fm-btn-ajouter { border: none; background: var(--marine); color: #fff; font-size: 10.5px; border-radius: 5px; padding: 2px 8px; cursor: pointer; }
+    .fm-affpop { margin-top: 7px; padding: 6px 7px; border: 1px dashed var(--bord); border-radius: 6px; background: var(--pale); }
+    .fm-jalrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; align-items: center; }
+    .fm-jalchip { --c: var(--bord); border: 1px solid var(--c); background: #fff; color: var(--txt); font-size: 10.5px;
+      border-radius: 9px; padding: 1px 7px; font-weight: 600; cursor: pointer; }
+    .fm-jalchip.on { background: var(--c); border-color: var(--c); color: #fff; }
+    .fm-jalchip.clr { --c: var(--bord); color: var(--gris); font-weight: 400; border-style: dashed; }
+    .fm-diviser { margin: 4px 0 0; font-size: 10.5px; }
+    .fm-diviser small { color: var(--gris); margin-left: 5px; }
   </style>
 </head>
 <body>
@@ -385,6 +492,7 @@
     <span class="legend-item"><span class="legend-dot" style="background:#DC2626"></span>PAMS</span>
     <span class="legend-item"><span class="legend-dot" style="background:#0891B2"></span>SecNumCloud</span>
     <span class="legend-item"><span class="legend-dot" style="background:#DB2777"></span>Prévision</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#fff;border:1px dashed #a21caf"></span>Prévision client</span>
     <span class="legend-item"><span class="legend-dot" style="background:#e5e7eb;border:1px solid #6b7280"></span>Congés</span>
     <span class="legend-item"><span class="legend-dot" style="background:#9ca3af"></span>Indispo</span>
   </div>
@@ -427,6 +535,7 @@
     <button class="primary" id="pop-ok">Valider</button>
   </div>
 </div>
+<div class="fm-overlay" id="fm-overlay"><div class="fm-modal" id="fm-modal"></div></div>
 
 <script>
 // ── Programme colour palette ───────────────────────────────────────────────
@@ -461,6 +570,8 @@ let mappings    = {};   // column mapping from grist.onOptions
 let planMap     = new Map(); // evalId → Map(dateStr → [slot])
 let evalInfo    = new Map(); // Evaluations.id → { tetra, client, prog, libelle, statut, RE, ETA, ETM, OBS }
 let uoChoices   = [];        // choix de la colonne Unites_d_oeuvre.Unite_d_oeuvre
+let uoRows      = [];        // toutes les UO brutes (fiche mission)
+let evaluateursTous = [];    // { id, tri, nom, emp, ct } — y compris hors planning
 
 const T_UO = 'Unites_d_oeuvre';
 
@@ -492,6 +603,29 @@ async function loadAbsences() {
   } catch {
     absences = [];
     absOk = false;
+  }
+}
+
+// Prévisions client : table à part (Previsions_missions : Date, Evaluation → Evaluations, Libelle).
+// Une prévision ne porte aucun évaluateur : elle n'entre ni dans Unites_d_oeuvre, ni dans la
+// charge, ni dans les compteurs ; elle sert de pense-bête pour ouvrir la fiche mission.
+const T_PREV = 'Previsions_missions';
+let previsions = [];  // { id, ds, evalId, libelle }
+let prevOk     = false;
+
+async function loadPrevisions() {
+  try {
+    const t = await grist.docApi.fetchTable(T_PREV);
+    previsions = t.id.map((id, i) => ({
+      id,
+      ds:      typeof t.Date?.[i] === 'number' ? toDateStr(new Date(t.Date[i] * 1000)) : '',
+      evalId:  t.Evaluation?.[i] || 0,
+      libelle: String(t.Libelle?.[i] ?? ''),
+    })).filter(p => p.ds && p.evalId > 0);
+    prevOk = true;
+  } catch {
+    previsions = [];
+    prevOk = false;
   }
 }
 
@@ -528,9 +662,10 @@ let _debugFirstRecord = null;
 grist.onRecords(async records => {
   _debugFirstRecord = records[0] ?? null;
   lots = records.map(parseLot);
-  await Promise.all([loadEvaluateurs(), loadRefs(), loadAbsences()]);
+  await Promise.all([loadEvaluateurs(), loadRefs(), loadAbsences(), loadPrevisions()]);
   buildPlanMap();
   render();
+  fmRefresh();
 });
 
 // ── Parsing helpers ────────────────────────────────────────────────────────
@@ -600,6 +735,12 @@ async function loadRefs() {
       OBS:        parseRawEvalIds(uos.OBS?.[i]),
       extra:      { PO_ref: uos.PO_ref?.[i] ?? '', Lot: uos.Lot?.[i] ?? 0, Facture: uos.Facture?.[i] ?? false },
     }]));
+    // Toutes les UO (pas seulement celles que filtre la section liée) : la fiche mission en a besoin
+    uoRows = uos.id.map((id, i) => ({
+      id, ...uoById.get(id),
+      ds:    typeof uos.date_debut_incluse?.[i] === 'number' ? toDateStr(new Date(uos.date_debut_incluse[i] * 1000)) : '',
+      jours: Number(uos.Jours?.[i]) || 0,
+    }));
     const entById = new Map(ents.id.map((id, i) => [id, {
       tetra: String(ents.code?.[i] ?? '').trim(),
       nom:   String(ents.Denomination?.[i] ?? ''),
@@ -616,6 +757,7 @@ async function loadRefs() {
         libelle:  String(evals.Libelle?.[i] ?? '') || `Évaluation ${id}`,
         statut:   String(evals.Statut?.[i] ?? ''),
         terminee: Boolean(evals.Terminee?.[i]),
+        vendus:   Number(evals.JH_vendus?.[i]) || 0,
         RE:       evals.RE?.[i] || 0,
         ETA:      parseRawEvalIds(evals.ETA?.[i]),
         ETM:      parseRawEvalIds(evals.ETM?.[i]),
@@ -709,17 +851,24 @@ async function loadEvaluateurs() {
       return;
     }
     const hasPlanningCol = Array.isArray(tbl.planning);
-    evaluateurs = tbl.id.map((id, i) => ({
+    const tous = tbl.id.map((id, i) => ({
       id,
       nom:       tbl.Evaluateur_Nom?.[i]       ?? '',
       prenom:    tbl.Evaluateur_Prenom?.[i]    ?? '',
       trigramme: tbl.Evaluateur_Trigramme?.[i] ?? '',
       employeur: tbl.Employeur?.[i]            ?? '',
       planning:  hasPlanningCol ? Boolean(tbl.planning[i]) : true,
-    })).filter(e => (e.nom || e.prenom || e.trigramme) && e.planning);
+    })).filter(e => e.nom || e.prenom || e.trigramme);
+    evaluateurs = tous.filter(e => e.planning);
+    // La fiche mission propose tout le monde, même les personnes masquées du planning
+    evaluateursTous = tous.map(e => {
+      const tri = String(e.trigramme || '').trim() || `${e.prenom}${e.nom}`.trim().slice(0, 3).toUpperCase() || '#' + e.id;
+      return { id: e.id, tri, nom: `${e.prenom} ${e.nom}`.trim() || tri, emp: e.employeur, ct: /certi.?trust/i.test(e.employeur) };
+    }).sort((a, b) => (b.ct - a.ct) || a.tri.localeCompare(b.tri, 'fr'));
   } catch (e) {
     // fetchTable peut échouer si la table n'existe pas ou est inaccessible
     evaluateurs = [];
+    evaluateursTous = [];
     fallbackEvaluateursFromLots();
     showStatus('Table Evaluateurs inaccessible (' + e.message + ') — affichage par ID', 'error');
   }
@@ -1023,6 +1172,9 @@ function render() {
   // Row 1: evaluator names
   const tr1 = document.createElement('tr');
   addTh(tr1, 'Date', 'corner');
+  addTh(tr1, 'Prévisions', 'corner prev-col').title = prevOk
+    ? 'Prévisions client : ne bloquent aucun évaluateur.\nDouble-clic sur une case vide : ajouter ; sur une prévision : fiche mission.'
+    : `Table ${T_PREV} absente : prévisions désactivées`;
   evals.forEach((ev, i) => {
     const th = addTh(tr1, label(ev));
     th.title = `${ev.prenom} ${ev.nom}`.trim() + (ev.employeur ? ` — ${ev.employeur}` : '');
@@ -1033,6 +1185,7 @@ function render() {
   // Row 2: mois courant (mis à jour au scroll)
   const tr2 = document.createElement('tr');
   const cornerTh2 = addTh(tr2, '', 'corner');
+  addTh(tr2, '', 'corner prev-col');
   const monthLabelTh = document.createElement('th');
   monthLabelTh.id = 'sticky-month-label';
   monthLabelTh.colSpan = evals.length;
@@ -1045,6 +1198,11 @@ function render() {
 
   const tbody   = document.createElement('tbody');
   let lastMonth = -1;
+  const prevByDate = new Map();
+  previsions.forEach(p => {
+    if (!prevByDate.has(p.ds)) prevByDate.set(p.ds, []);
+    prevByDate.get(p.ds).push(p);
+  });
 
   days.forEach(day => {
     const ds     = toDateStr(day);
@@ -1062,6 +1220,7 @@ function render() {
       const dateTd = document.createElement('td');
       dateTd.className = 'day-label';
       tr.appendChild(dateTd);
+      tr.appendChild(prevTd());
       const textTd = document.createElement('td');
       textTd.colSpan = evals.length;
       textTd.textContent = `${MONTHS_FR[month].toUpperCase()} ${day.getUTCFullYear()}`;
@@ -1089,6 +1248,20 @@ function render() {
     }
     if (isHoli) labelTd.title = ds;
     tr.appendChild(labelTd);
+
+    const pvTd = prevTd();
+    pvTd.dataset.prev = ds;
+    if (!isWE) {
+      pvTd.classList.add('pv-edit');
+      const pvs = prevByDate.get(ds);
+      if (pvs?.length) {
+        const r = document.createElement('div');
+        r.className = 'pv-row';
+        pvs.forEach(p => r.appendChild(makePrevChip(p)));
+        pvTd.appendChild(r);
+      }
+    }
+    tr.appendChild(pvTd);
 
     // Evaluator cells
     evals.forEach((ev, i) => {
@@ -1168,7 +1341,8 @@ function render() {
   const lotsObs   = lots.filter(l => resolveObsIds(l).length > 0).length;
   const prefix = pendingStatus ? pendingStatus + ' · ' : '';
   pendingStatus = '';
-  const absNote = absOk ? `${absences.length} absence(s)/prévision(s) · ` : `Table ${T_ABS} absente : prévisions et congés désactivés · `;
+  const absNote = (absOk ? `${absences.length} absence(s)/prévision(s) · ` : `Table ${T_ABS} absente : prévisions et congés désactivés · `)
+    + (prevOk ? `${previsions.length} prévision(s) client · ` : `Table ${T_PREV} absente : colonne Prévisions désactivée · `);
   showStatus(`${prefix}${absNote}${lotCount} lot(s) dont ${lotsResolus} placés, ${lotsTetra} avec tetra, ${lotsObs} avec OBS · ${countOraux()} affectation(s) d'oral · ${evalCount} évaluateur(s) (${ctEvals.length} CT, ${extEvals.length} ext) · ${days.length} jours`);
 }
 
@@ -1194,7 +1368,7 @@ function makeCompteur(year) {
   const hdTxt = document.createElement('td');
   hdTxt.colSpan = evals.length;
   hdTxt.textContent = `Jours ${periode}`;
-  hd.append(hdLab, hdTxt);
+  hd.append(hdLab, prevTd(), hdTxt);
   tfoot.appendChild(hd);
   Object.entries(ABS_TYPES).forEach(([type, t]) => {
     const sums = new Map();
@@ -1206,7 +1380,7 @@ function makeCompteur(year) {
     lab.className = 'day-label';
     lab.textContent = `${t.icon} ${t.court}`;
     lab.title = `${type} : nombre de jours sur ${periode}`;
-    tr.appendChild(lab);
+    tr.append(lab, prevTd());
     evals.forEach((ev, i) => {
       const td = document.createElement('td');
       if (i === nbCT && nbExt) td.classList.add('sep-left');
@@ -1216,6 +1390,24 @@ function makeCompteur(year) {
     tfoot.appendChild(tr);
   });
   return tfoot;
+}
+
+function prevTd() {
+  const td = document.createElement('td');
+  td.className = 'prev-col';
+  return td;
+}
+
+function makePrevChip(p) {
+  const e = evalInfo.get(p.evalId);
+  const chip = document.createElement('div');
+  chip.className = 'pv-chip' + (e && (STATUTS_CLOS.has(e.statut) || e.terminee) ? ' pv-clos' : '');
+  chip.dataset.pv = p.id;
+  chip.style.borderLeftColor = progColor(e?.prog);
+  chip.textContent = e ? (e.tetra || e.client || '?') : `Évaluation #${p.evalId}`;
+  chip.title = (e ? [`${e.client} — ${e.prog || '?'}`, e.libelle, e.statut].filter(Boolean).join('\n') : 'Évaluation introuvable')
+    + (p.libelle ? `\n« ${p.libelle} »` : '') + '\nDouble-clic : fiche mission';
+  return chip;
 }
 
 function makeAbsCell(lot, isHalf) {
@@ -1421,19 +1613,24 @@ async function apply(actions, msg) {
     await grist.docApi.applyUserActions(actions); // un seul lot d'actions : un seul Ctrl+Z dans Grist
     pendingStatus = msg;
     showStatus(msg);
-    if (actions.some(a => a[1] === T_ABS)) {
-      await loadAbsences();
+    // Seules les écritures dans la table liée (Unites_d_oeuvre) relancent onRecords
+    const abs = actions.some(a => a[1] === T_ABS), pv = actions.some(a => a[1] === T_PREV);
+    if (abs || pv) {
+      await Promise.all([abs && loadAbsences(), pv && loadPrevisions()]);
       buildPlanMap();
       render();
+      if (pv) fmRefresh();
     }
+    return true;
   } catch (e) {
     showStatus("Échec de l'enregistrement : " + (e.message || e), 'error');
+    return false;
   } finally {
     writing = false;
   }
 }
 
-function refuse(msg) { showStatus(msg, 'error'); }
+function refuse(msg) { showStatus(msg, 'error'); if (fmOpen()) fmErr(msg); }
 
 const NOT_EDITABLE = "UO non modifiable : l'évaluateur n'est dans aucun rôle RE/ETA/ETM/OBS de l'UO";
 
@@ -1816,6 +2013,367 @@ document.addEventListener('mousedown', ev => {
   if (popOpen() && !ev.target.closest('#pop')) closeEditor();
 });
 
+// ── Prévisions client et fiche mission ──
+// Double-clic dans la colonne Prévisions : case vide → choisir l'évaluation (tous statuts, même
+// terminée) ; prévision posée → fiche mission de cette évaluation, reprise fidèle de revue-dossier
+// (elle-même reprise de planning-missions). La prévision ne bloque personne, mais la fiche écrit
+// de vraies UO : mêmes jalons, mêmes règles, à garder synchronisés avec ces deux widgets.
+
+const FM_JALONS = [
+  { id: 'Journée de lancement', court: 'Lancement', compte: false, c: '#94a3b8' },
+  { id: 'Revue documentaire', court: 'Documentaire', compte: true, c: '#2563eb' },
+  { id: 'évaluation siège', court: 'Sur site', compte: true, c: '#0891b2' },
+  { id: 'évaluation prestation témoin', court: 'Témoin', compte: true, c: '#7c3aed' },
+  { id: 'Rédaction du rapport', court: 'Rapport', compte: true, c: '#b45309' },
+  { id: 'Réunion de clôture', court: 'Clôture', compte: false, c: '#64748b' },
+];
+const FM_ROLE_DEFAUT = 'ETA';
+const fmJal = id => FM_JALONS.find(j => j.id === id) || null;
+const fmNb  = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
+const FM_JOURL = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+const fmFrc = ds => FM_JOURL[new Date(ds + 'T00:00:00Z').getUTCDay()] + ' ' + ds.slice(8, 10) + '/' + ds.slice(5, 7);
+const fmFrLong = ds => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })
+  .format(new Date(ds + 'T00:00:00Z'));
+const fmOuvre = ds => !isWeekendStr(ds) && !frenchHolidays(+ds.slice(0, 4)).has(ds);
+// RE est une Ref simple, ETA/ETM/OBS des RefList : on écrit les 4 champs (même format que revue-dossier)
+const fmChampsRole = (role, evr) => ({ RE: role === 'RE' ? evr : null, ETA: role === 'ETA' ? ['L', evr] : ['L'],
+  ETM: role === 'ETM' ? ['L', evr] : ['L'], OBS: role === 'OBS' ? ['L', evr] : ['L'] });
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let fm = null;           // { mode: 'choix', ds, evalId } | { mode: 'fiche', pvId }
+let fmEditAff = null;    // UO dont le choix de jalon est déplié
+let fmMasques = new Set();
+const fmOpen  = () => $('fm-overlay').classList.contains('on');
+const fmClose = () => { $('fm-overlay').classList.remove('on'); fm = null; };
+const fmRefresh = () => { if (fmOpen() && fm.mode === 'fiche') fmRender(); };
+const fmErr = m => { const e = $('fm-err'); if (e) e.textContent = m; };
+const fmTriDe = id => evaluateursTous.find(e => e.id === id)?.tri || '?';
+
+function ouvrirPrevision(ds, pvId) {
+  if (!prevOk) return refuse(`Table ${T_PREV} absente : la créer (colonnes Date, Evaluation → Evaluations, Libelle) pour activer les prévisions`);
+  if (!pvId && isWeekendStr(ds)) return;
+  closeEditor();
+  fm = pvId ? { mode: 'fiche', pvId: +pvId } : { mode: 'choix', ds, evalId: null };
+  fmEditAff = null;
+  fmMasques = new Set();
+  $('fm-overlay').classList.add('on');
+  $('fm-modal').scrollTop = 0;
+  fmRender();
+}
+
+function fmRender() {
+  const box = $('fm-modal');
+  if (fm.mode === 'choix') {
+    box.innerHTML = `<div class="fm-hd"><b>Nouvelle prévision</b><small>${esc(fmFrLong(fm.ds))}</small>
+        <button class="fm-x" data-act="fm-close" title="Fermer (Échap)">✕</button></div>
+      <div class="fm-bd">
+        <p class="fm-note">Choisir l'évaluation du client : à planifier, en cours ou terminée.
+          La prévision ne bloque aucun évaluateur ; un double-clic dessus ouvrira ensuite sa fiche mission.</p>
+        <input id="fm-q" class="fm-input" type="search" placeholder="Rechercher (tetra, client, programme, libellé)…" autocomplete="off">
+        <div class="pop-opts" id="fm-opts" style="max-height:320px;margin-top:6px;background:#fff"></div>
+        <input id="fm-lib" class="fm-input" type="text" placeholder="Note (facultatif), ex. « à confirmer après l'appel »" style="margin-top:6px" autocomplete="off">
+        <div class="fm-err" id="fm-err"></div>
+        <div class="fm-ft"><button class="fm-btn" data-act="fm-close">Annuler</button>
+          <button class="fm-btn primary" data-act="pv-creer">Ajouter la prévision</button></div>
+      </div>`;
+    fmRenderOpts();
+    $('fm-q').focus();
+    return;
+  }
+  const p = previsions.find(x => x.id === fm.pvId);
+  if (!p) return fmClose();
+  const top = box.scrollTop;
+  const e = evalInfo.get(p.evalId) || { tetra: '', client: '?', prog: '', libelle: `Évaluation #${p.evalId} introuvable`, statut: '', vendus: 0 };
+  const jours = fmBlocs(p.evalId).filter(b => b.fonction !== 'OBS' && fmJal(b.jal)?.compte !== false).reduce((s, b) => s + b.p, 0);
+  box.innerHTML = `<div class="fm-hd"><b>${esc(e.tetra || e.client)}</b>
+      <small>${esc([e.tetra && e.client, e.prog, e.libelle, e.statut].filter(Boolean).join(' · '))}</small>
+      <button class="fm-x" data-act="fm-close" title="Fermer (Échap)">✕</button></div>
+    <div class="fm-bd">
+      <div class="fm-pv"><b>≈ Prévision</b> du <input type="date" data-act="pv-date" value="${p.ds}">
+        <input type="text" data-act="pv-lib" value="${esc(p.libelle)}" placeholder="Note (facultatif)">
+        <button class="fm-btn danger" data-act="pv-suppr">🗑 Supprimer la prévision</button></div>
+      <div class="fm-err" id="fm-err"></div>
+      <p class="fm-note">La prévision ne bloque personne. En revanche, chaque jour ou évaluateur ajouté ci-dessous
+        bloque réellement le planning (Unites_d_oeuvre), exactement comme la fiche mission de la revue de dossier.</p>
+      <div class="info">⏱ ${fmNb(jours)} / ${e.vendus ? fmNb(e.vendus) : '?'} j vendu(s) bloqués</div>
+      ${fmFiche(p.evalId)}
+    </div>`;
+  box.scrollTop = top;
+}
+
+function fmRenderOpts() {
+  const q = $('fm-q').value.trim().toLowerCase();
+  const clos = e => STATUTS_CLOS.has(e.statut) || e.terminee;
+  const list = [...evalInfo.values()]
+    .filter(e => !q || `${e.tetra} ${e.client} ${e.prog} ${e.libelle}`.toLowerCase().includes(q))
+    .sort((a, b) => clos(a) - clos(b) || evalLabel(a).localeCompare(evalLabel(b), 'fr'))
+    .slice(0, 150);
+  $('fm-opts').innerHTML = list.map(e => `<div class="opt${e.id === fm.evalId ? ' on' : ''}" data-evid="${e.id}"
+      style="border-left-color:${progColor(e.prog)}">${esc(evalLabel(e))}<small>${esc([e.libelle, e.statut].filter(Boolean).join(' — '))}</small></div>`).join('')
+    || '<div class="opt">Aucune évaluation trouvée.</div>';
+  $('fm-opts').querySelector('.opt.on')?.scrollIntoView({ block: 'nearest' });
+}
+
+async function pvCreer() {
+  if (!fm.evalId) {
+    const first = $('fm-opts').querySelector('.opt[data-evid]');
+    if (first) fm.evalId = +first.dataset.evid;
+  }
+  const { ds, evalId } = fm;
+  if (!evalId) return fmErr('Choisir une évaluation.');
+  if (previsions.some(p => p.ds === ds && p.evalId === evalId)) return fmErr('Cette évaluation est déjà prévue ce jour-là.');
+  const libelle = $('fm-lib').value.trim();
+  fmClose();
+  await apply([['AddRecord', T_PREV, null, { Date: secOf(ds), Evaluation: evalId, Libelle: libelle }]], 'Prévision ajoutée');
+}
+
+// Même éclatement que revue-dossier : une UO devient un bloc par personne, « verrouillée »
+// (partage/fusion/suppression interdits) si elle porte plusieurs personnes.
+function fmBlocs(evId) {
+  const out = [];
+  uoRows.filter(u => u.evaluation === evId && u.ds).forEach(u => {
+    const personnes = [];
+    if (u.RE) personnes.push([u.RE, 'RE']);
+    u.ETA.forEach(id => personnes.push([id, 'ETA']));
+    u.ETM.forEach(id => personnes.push([id, 'ETM']));
+    u.OBS.forEach(id => personnes.push([id, 'OBS']));
+    const verrouille = personnes.length !== 1;
+    personnes.forEach(([evr, role]) => out.push({ id: u.id, evr, tri: fmTriDe(evr), d: u.ds, p: u.jours || 1,
+      jal: u.type || null, fonction: role, verrouille }));
+  });
+  return out.sort((a, b) => a.d.localeCompare(b.d));
+}
+
+function fmFiche(evId) {
+  const blocs = fmBlocs(evId);
+  const parTri = new Map();
+  blocs.forEach(b => { if (!parTri.has(b.tri)) parTri.set(b.tri, []); parTri.get(b.tri).push(b); });
+  const gens = [...parTri.keys()].map(tri => evaluateursTous.find(e => e.tri === tri)).filter(Boolean)
+    .sort((a, b) => (b.ct - a.ct) || a.tri.localeCompare(b.tri, 'fr'));
+  const cartes = gens.map(g => {
+    const mes = parTri.get(g.tri);
+    const total = mes.reduce((s, b) => s + b.p, 0);
+    const role = (mes.find(b => b.fonction) || {}).fonction || '';
+    const eb = mes.find(b => b.id === fmEditAff);
+    return `<div class="fm-carte ${g.ct ? '' : 'fm-ext'}">
+      <div class="fm-ent"><span class="fm-tri">${esc(g.tri)}</span>
+        <span class="fm-q"><b>${esc(g.nom)}</b><small>${esc(g.ct ? 'Certi-Trust' : g.emp)}</small></span>
+        <span class="fm-j">${fmNb(total)} j bloqués</span>
+        <button class="fm-btn-retirer" data-act="fm-retirer" data-ev="${evId}" data-tri="${esc(g.tri)}" title="Retirer ${esc(g.nom)} de cette mission">✕</button></div>
+      <div class="fm-roles">${ROLES.map(r =>
+        `<button class="${role === r ? 'on' : ''}" data-act="fm-role" data-ev="${evId}" data-tri="${esc(g.tri)}" data-role="${r}">${r}</button>`).join('')}</div>
+      <div class="fm-jours">${mes.map(b => { const bj = fmJal(b.jal);
+        return `<button class="fm-jr ${bj ? '' : 'fm-libre'} ${b.id === fmEditAff ? 'fm-editing' : ''}" data-act="fm-aff" data-ev="${evId}" data-bloc="${b.id}"
+          style="${bj ? 'background:' + bj.c : ''}"
+          title="${b.verrouille ? '🔒 UO partagée avec d’autres personnes — le jalon reste modifiable, pas le partage/fusion' : (bj ? esc(bj.id) : 'aucun jalon')}">
+          ${b.verrouille ? '🔒 ' : ''}${fmFrc(b.d)}${b.p < 1 ? ' ½' : ''}<small>${bj ? esc(bj.court) : 'à définir'}</small></button>`;
+      }).join('') || '<span class="info">Aucun jour bloqué pour cette personne.</span>'}
+      <label class="fm-jrplus" title="Ajouter un jour bloqué pour ${esc(g.nom)} à une date au choix">
+        <span>+</span><input type="date" data-act="fm-plus" data-ev="${evId}" data-tri="${esc(g.tri)}">
+      </label></div>
+      ${eb ? `<div class="fm-affpop">
+        <span class="info">Jalon pour ${fmFrc(eb.d)}${eb.p < 1 ? ' ½' : ''} :
+          ${!eb.verrouille ? `<button class="fm-jalchip" style="--c:var(--ko);margin-left:6px" data-act="fm-supprimer" data-ev="${evId}" data-bloc="${eb.id}">🗑 supprimer ce jour</button>` : ''}</span>
+        ${eb.verrouille ? `<p class="fm-diviser">🔒 UO partagée avec d’autres personnes (créée ailleurs) : le jalon se change ici, mais partage/fusion en 2 × ½ j reste réservé aux UO à une seule personne.</p>`
+          : (() => {
+            const soeur = mes.find(z => z.id !== eb.id && z.d === eb.d);
+            if (eb.p === 1 && !soeur) return `<p class="fm-diviser"><button class="fm-jalchip" data-act="fm-diviser" data-ev="${evId}" data-bloc="${eb.id}">partager la journée en 2 × ½ j</button><small>utile si lancement ou clôture tombe le même jour qu’un autre jalon</small></p>`;
+            if (soeur) return `<p class="fm-diviser"><button class="fm-jalchip" data-act="fm-fusionner" data-ev="${evId}" data-bloc="${eb.id}">fusionner les deux ½ journées en 1 jour</button></p>`;
+            return '';
+          })()}
+        <div class="fm-jalrow">${FM_JALONS.map(j => `<span class="fm-jalitem">
+            <button class="fm-jalchip ${eb.jal === j.id ? 'on' : ''}" style="--c:${j.c}" data-act="fm-setjal" data-ev="${evId}" data-bloc="${eb.id}" data-jal="${esc(j.id)}">${esc(j.court)}</button>
+          </span>`).join('')}
+          <button class="fm-jalchip clr" data-act="fm-setjal" data-ev="${evId}" data-bloc="${eb.id}" data-jal="">aucun</button></div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  const disponibles = evaluateursTous.filter(e => !gens.some(g => g.tri === e.tri));
+  const carteAjout = `<div class="fm-carte fm-plus">
+    <div class="fm-ent"><span class="fm-q"><b>+ Ajouter un évaluateur</b></span></div>
+    <div class="fm-ajoutEval">
+      <select data-fmsel><option value="">évaluateur…</option>
+        ${disponibles.map(e => `<option value="${e.id}">${esc(e.tri)} — ${esc(e.nom)}</option>`).join('')}
+      </select>
+      <input type="date" data-fmdate>
+      <button class="fm-btn-ajouter" data-act="fm-ajouter-eval" data-ev="${evId}">Ajouter</button>
+    </div>
+  </div>`;
+
+  return `${fmJalonsMission(evId, blocs)}<div class="fm-cartes">${!gens.length
+    ? '<p class="info" style="width:100%">Aucun jour n’est encore bloqué pour cette évaluation.</p>' : ''}${cartes}${carteAjout}</div>`;
+}
+
+function fmJalonsMission(evId, tous) {
+  const blocs = tous.filter(b => b.jal);
+  const lignes = FM_JALONS.filter(j => blocs.some(b => b.jal === j.id) || !fmMasques.has(j.id)).map(j => {
+    const mes = blocs.filter(b => b.jal === j.id);
+    const chips = mes.map(b => `<span class="fm-jmchip" style="border-left-color:${j.c}">
+        ${b.verrouille ? '🔒 ' : ''}${esc(b.tri)} · ${fmFrc(b.d)}${b.p < 1 ? ' ½' : ''}
+        ${b.verrouille ? '' : `<button class="fm-jmx" data-act="fm-jm-suppr" data-ev="${evId}" data-bloc="${b.id}" title="Supprimer ce jour">✕</button>`}
+      </span>`).join('') || '<span class="fm-jmvide">aucun jour</span>';
+    return `<div class="fm-jmligne">
+      <span class="fm-jmlabel">${esc(j.court)}${!mes.length
+        ? `<button class="fm-jmhide" data-act="fm-jm-masquer" data-jal="${esc(j.id)}" title="Masquer ce jalon pour cette mission">✕</button>` : ''}</span>
+      <span class="fm-jmchips">${chips}</span>
+      <span class="fm-jmajout">
+        <select data-fmjmsel><option value="">évaluateur…</option>
+          ${evaluateursTous.map(e => `<option value="${e.id}">${esc(e.tri)} — ${esc(e.nom)}</option>`).join('')}</select>
+        <input type="date" data-fmjmdate>
+        <button data-act="fm-jm-ajouter" data-ev="${evId}" data-jal="${esc(j.id)}" title="Ajouter un jour pour ce jalon">+</button>
+      </span>
+    </div>`;
+  }).join('');
+  return `<div class="fm-jalonsMission">${lignes}
+    ${fmMasques.size ? `<button class="fm-jmreset" data-act="fm-jm-reset">↺ réafficher les ${fmMasques.size} jalon(s) masqué(s)</button>` : ''}
+  </div>`;
+}
+
+// Statut « à planifier » ↔ « En cours » selon qu'il reste des jours bloqués (même règle que
+// revue-dossier / planning-missions), écrit dans le même lot pour un seul Ctrl+Z.
+async function fmEcrire(evId, actions, msg, retires = []) {
+  const e = evalInfo.get(evId);
+  if (e) {
+    const restants = new Set(uoRows.filter(u => u.evaluation === evId).map(u => u.id));
+    retires.forEach(id => restants.delete(id));
+    const ajout = actions.some(a => a[0] === 'AddRecord' && a[1] === T_UO);
+    if ((ajout || restants.size) && e.statut === 'à planifier') actions.push(['UpdateRecord', 'Evaluations', evId, { Statut: 'En cours' }]);
+    else if (!ajout && !restants.size && e.statut === 'En cours') actions.push(['UpdateRecord', 'Evaluations', evId, { Statut: 'à planifier' }]);
+  }
+  await apply(actions, msg);
+}
+
+function fmAjouterJour(evId, evrId, tri, ds, role, jalonId = null) {
+  if (!fmOuvre(ds)) return refuse('Jour non travaillé (week-end ou férié).');
+  if (fmBlocs(evId).some(b => b.tri === tri && b.d === ds)) return refuse('Un jour est déjà bloqué ce jour-là pour cette personne.');
+  const j = fmJal(jalonId);
+  return fmEcrire(evId, [['AddRecord', T_UO, null, { Evaluation: evId, date_debut_incluse: secOf(ds), Jours: 1,
+    Unite_d_oeuvre: jalonId, ...fmChampsRole(role, evrId) }]], `${fmFrc(ds)} ajouté pour ${tri}` + (j ? ` — ${j.court}` : ''));
+}
+const fmRoleDe = (evId, tri) => (fmBlocs(evId).find(b => b.tri === tri && b.fonction) || {}).fonction || FM_ROLE_DEFAUT;
+
+async function fmRetirerEvaluateur(evId, tri) {
+  const mes = fmBlocs(evId).filter(b => b.tri === tri);
+  const libres = mes.filter(b => !b.verrouille), partagees = mes.filter(b => b.verrouille);
+  const nom = evaluateursTous.find(e => e.tri === tri)?.nom || tri;
+  if (!libres.length) return refuse('Rien à retirer : tous les jours de cette personne sont dans des UO partagées.');
+  if (!confirm(`Retirer ${nom} de cette mission ? ${libres.length} jour(s) bloqué(s) seront supprimés.`
+    + (partagees.length ? `\n${partagees.length} jour(s) en UO partagée resteront.` : ''))) return;
+  await fmEcrire(evId, libres.map(b => ['RemoveRecord', T_UO, b.id]), `${nom} retiré de la mission`, libres.map(b => b.id));
+}
+
+async function fmChangerRole(evId, tri, role) {
+  const mes = fmBlocs(evId).filter(b => b.tri === tri);
+  const actuel = (mes.find(b => b.fonction) || {}).fonction || '';
+  const nouveau = actuel === role ? FM_ROLE_DEFAUT : role;
+  const ids = mes.filter(b => !b.verrouille).map(b => b.id);
+  const g = evaluateursTous.find(e => e.tri === tri);
+  if (!ids.length || !g) return;
+  await fmEcrire(evId, ids.map(id => ['UpdateRecord', T_UO, id, fmChampsRole(nouveau, g.id)]), 'Fonction mise à jour');
+}
+
+async function fmDiviser(evId, blocId) {
+  const b = fmBlocs(evId).find(z => z.id === blocId);
+  if (!b || b.p !== 1 || b.verrouille) return;
+  await fmEcrire(evId, [
+    ['UpdateRecord', T_UO, b.id, { Jours: 0.5 }],
+    ['AddRecord', T_UO, null, { Evaluation: evId, date_debut_incluse: secOf(b.d), Jours: 0.5, Unite_d_oeuvre: null, ...fmChampsRole(b.fonction, b.evr) }],
+  ], `${fmFrc(b.d)} partagé en 2 × ½ j`);
+}
+
+async function fmFusionner(evId, blocId) {
+  const blocs = fmBlocs(evId);
+  const b = blocs.find(z => z.id === blocId);
+  if (!b || b.verrouille) return;
+  const soeur = blocs.find(z => z !== b && z.evr === b.evr && z.d === b.d && !z.verrouille);
+  if (!soeur) return;
+  if (b.jal && soeur.jal && b.jal !== soeur.jal) return refuse('Impossible : les deux moitiés ont des jalons différents.');
+  await fmEcrire(evId, [
+    ['UpdateRecord', T_UO, b.id, { Jours: 1, Unite_d_oeuvre: b.jal || soeur.jal }],
+    ['RemoveRecord', T_UO, soeur.id],
+  ], `${fmFrc(b.d)} refusionné en 1 jour`, [soeur.id]);
+}
+
+async function fmSupprimerJour(evId, blocId) {
+  const b = fmBlocs(evId).find(z => z.id === blocId);
+  if (!b || b.verrouille) return;
+  fmEditAff = null;
+  await fmEcrire(evId, [['RemoveRecord', T_UO, b.id]], `${fmFrc(b.d)} supprimé`, [b.id]);
+}
+
+$('fm-overlay').addEventListener('mousedown', ev => { if (ev.target === $('fm-overlay')) fmClose(); });
+$('fm-overlay').addEventListener('input', ev => {
+  if (ev.target.id === 'fm-q') { fm.evalId = null; fmRenderOpts(); fmErr(''); }
+});
+$('fm-overlay').addEventListener('dblclick', ev => {
+  const o = ev.target.closest('#fm-opts .opt[data-evid]');
+  if (o) { fm.evalId = +o.dataset.evid; pvCreer(); }
+});
+$('fm-overlay').addEventListener('click', async ev => {
+  const o = ev.target.closest('#fm-opts .opt[data-evid]');
+  if (o) { fm.evalId = +o.dataset.evid; fmRenderOpts(); fmErr(''); return; }
+  const b = ev.target.closest('button[data-act]');
+  if (!b) return;
+  const act = b.dataset.act, evId = +b.dataset.ev, blocId = +b.dataset.bloc;
+  if (act === 'fm-close') return fmClose();
+  if (act === 'pv-creer') return pvCreer();
+  if (act === 'pv-suppr') {
+    const id = fm.pvId;
+    if (!confirm('Supprimer cette prévision ? Les jours éventuellement bloqués dans la fiche mission restent.')) return;
+    fmClose();
+    return apply([['RemoveRecord', T_PREV, id]], 'Prévision supprimée');
+  }
+  if (act === 'fm-aff') { fmEditAff = fmEditAff === blocId ? null : blocId; return fmRender(); }
+  if (act === 'fm-role') return fmChangerRole(evId, b.dataset.tri, b.dataset.role);
+  if (act === 'fm-setjal') {
+    const bl = fmBlocs(evId).find(z => z.id === blocId);
+    if (!bl) return;
+    const jid = b.dataset.jal;
+    return fmEcrire(evId, [['UpdateRecord', T_UO, bl.id, { Unite_d_oeuvre: jid || null }]],
+      jid ? `${fmFrc(bl.d)} → ${fmJal(jid).court}` : `${fmFrc(bl.d)} libéré`);
+  }
+  if (act === 'fm-supprimer' || act === 'fm-jm-suppr') return fmSupprimerJour(evId, blocId);
+  if (act === 'fm-diviser') return fmDiviser(evId, blocId);
+  if (act === 'fm-fusionner') return fmFusionner(evId, blocId);
+  if (act === 'fm-retirer') return fmRetirerEvaluateur(evId, b.dataset.tri);
+  if (act === 'fm-ajouter-eval') {
+    const carte = b.closest('.fm-carte');
+    const evrId = +(carte.querySelector('[data-fmsel]')?.value || 0), ds = carte.querySelector('[data-fmdate]')?.value;
+    const g = evaluateursTous.find(e => e.id === evrId);
+    if (!g || !ds) return refuse('Choisir un évaluateur et une date.');
+    return fmAjouterJour(evId, evrId, g.tri, ds, FM_ROLE_DEFAUT);
+  }
+  if (act === 'fm-jm-ajouter') {
+    const ligne = b.closest('.fm-jmligne');
+    const evrId = +(ligne.querySelector('[data-fmjmsel]')?.value || 0), ds = ligne.querySelector('[data-fmjmdate]')?.value;
+    const g = evaluateursTous.find(e => e.id === evrId);
+    if (!g || !ds) return refuse('Choisir un évaluateur et une date.');
+    return fmAjouterJour(evId, evrId, g.tri, ds, fmRoleDe(evId, g.tri), b.dataset.jal);
+  }
+  if (act === 'fm-jm-masquer') { fmMasques.add(b.dataset.jal); return fmRender(); }
+  if (act === 'fm-jm-reset') { fmMasques.clear(); return fmRender(); }
+});
+$('fm-overlay').addEventListener('change', async ev => {
+  const el = ev.target, act = el.dataset.act;
+  if (act === 'fm-plus') {
+    const ds = el.value;
+    el.value = '';
+    if (!ds) return;
+    const g = evaluateursTous.find(e => e.tri === el.dataset.tri);
+    if (g) return fmAjouterJour(+el.dataset.ev, g.id, g.tri, ds, fmRoleDe(+el.dataset.ev, g.tri));
+  }
+  const p = fm?.mode === 'fiche' && previsions.find(x => x.id === fm.pvId);
+  if (!p) return;
+  if (act === 'pv-date' && el.value && el.value !== p.ds) {
+    if (isWeekendStr(el.value)) { el.value = p.ds; return refuse('Une prévision se pose sur un jour ouvré.'); }
+    return apply([['UpdateRecord', T_PREV, p.id, { Date: secOf(el.value) }]], `Prévision déplacée au ${fmFrc(el.value)}`);
+  }
+  if (act === 'pv-lib' && el.value.trim() !== p.libelle) {
+    return apply([['UpdateRecord', T_PREV, p.id, { Libelle: el.value.trim() }]], 'Note de la prévision enregistrée');
+  }
+});
+
 // ── Souris ──
 
 const gridWrap = $('table-wrapper');
@@ -1839,7 +2397,11 @@ gridWrap.addEventListener('click', ev => {
   paintSelection();
   if (multi.size > 1) showStatus(`${multi.size} case(s) sélectionnée(s) : Ctrl/⌘+C pour copier, ou Alt + glisser`);
 });
-gridWrap.addEventListener('dblclick', ev => { if (ev.target.closest('td[data-ev]')) openEditor(); });
+gridWrap.addEventListener('dblclick', ev => {
+  const pv = ev.target.closest('td[data-prev]');
+  if (pv) return ouvrirPrevision(pv.dataset.prev, ev.target.closest('.pv-chip')?.dataset.pv);
+  if (ev.target.closest('td[data-ev]')) openEditor();
+});
 
 gridWrap.addEventListener('dragstart', ev => {
   const cell = ev.target.closest?.('.lot-cell');
@@ -1887,6 +2449,19 @@ gridWrap.addEventListener('dragend', () => { dragSrc = null; clearDrop(); });
 // ── Clavier ──
 
 document.addEventListener('keydown', async ev => {
+  // Fenêtre fiche mission ouverte : aucun raccourci de la grille (Suppr effacerait la case sélectionnée)
+  if (fmOpen()) {
+    if (ev.key === 'Escape') { ev.preventDefault(); fmClose(); }
+    else if (fm.mode === 'choix' && ev.key === 'Enter') { ev.preventDefault(); await pvCreer(); }
+    else if (fm.mode === 'choix' && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
+      ev.preventDefault();
+      const opts = [...$('fm-opts').querySelectorAll('.opt[data-evid]')];
+      let i = opts.findIndex(o => +o.dataset.evid === fm.evalId);
+      i = Math.max(0, Math.min(opts.length - 1, i + (ev.key === 'ArrowDown' ? 1 : -1)));
+      if (opts[i]) { fm.evalId = +opts[i].dataset.evid; fmRenderOpts(); }
+    }
+    return;
+  }
   if (popOpen()) {
     if (ev.key === 'Escape') { ev.preventDefault(); closeEditor(); }
     else if (ev.key === 'Enter') { ev.preventDefault(); await validateEditor(); }
