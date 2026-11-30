@@ -310,7 +310,7 @@ function construire() {
       for (const [role, ids] of roles) for (const id of ids) {
         const tri = triParId.get(id);
         if (!tri) continue;
-        S.lignesTous.push({ tri, role, mission, uo: u.Unite_d_oeuvre || '—', d,
+        S.lignesTous.push({ tri, role, mission, uo: u.Unite_d_oeuvre || '—', d, js,
                             j: nb(u.Jours), fait: !!(fin && fin < auj),
                             temoin: TEMOIN.test(u.Unite_d_oeuvre || '') });
       }
@@ -488,7 +488,32 @@ function evaluationsRealisees(tri) {
   return [...map.values()].sort((a, b) => b.fin.localeCompare(a.fin));
 }
 
+/* Réalisé = chaque jour passé d'une UO, compté dans son propre mois (une UO de 3 j à cheval sur
+   deux mois se répartit). Missions terminées comprises (on ignore « fini »), mais les filtres
+   rôle / programme / témoin / client s'appliquent. Le dernier jour porte la fraction (1,5 j = 1 + 0,5). */
+function realiseParMois(tri) {
+  const auj = AUJ(), map = new Map();
+  for (const l of S.lignesTous) {
+    if (l.tri !== tri || (S.role && l.role !== S.role) || (S.prog && l.mission.prog !== S.prog)
+        || (S.temoin && !l.temoin) || (S.q && !l.mission.client.toLowerCase().includes(S.q.toLowerCase()))) continue;
+    l.js.forEach((d, i) => {
+      const w = l.j < 1 ? l.j : Math.min(1, l.j - i);
+      if (d >= auj || w <= 0) return;
+      const k = d.slice(0, 7);
+      const o = map.get(k) || { j: 0, clients: new Map() };
+      o.j += w;
+      o.clients.set(l.mission.client, (o.clients.get(l.mission.client) || 0) + w);
+      map.set(k, o);
+    });
+  }
+  return map;
+}
+
 function vueCharge(ls) {
+  const reaMois = realiseParMois(S.tri);
+  const clesRea = [...reaMois.keys()].sort().slice(-12);
+  const maxRea = Math.max(1, ...clesRea.map(k => reaMois.get(k).j));
+  const totRea = clesRea.reduce((s, k) => s + reaMois.get(k).j, 0);
   const parMois = new Map();
   for (const l of ls) { if (!l.d) continue;
     const k = l.d.slice(0, 7); parMois.set(k, (parMois.get(k) || 0) + l.j); }
@@ -506,6 +531,18 @@ function vueCharge(ls) {
   const c = {}; for (const l of ls) c[l.role] = (c[l.role] || 0) + 1;
   const dom = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
   return `<div class="charge">
+    <div class="bloc" style="grid-column: span 2; max-height: 360px; overflow: auto">
+      <h4>Réalisé par mois (jours-homme) — 12 derniers mois</h4>
+      ${clesRea.length ? clesRea.map(k => {
+        const o = reaMois.get(k);
+        const cl = [...o.clients].sort((a, b) => b[1] - a[1]).map(([c, j]) => `${esc(c)} ${nbj(j)} j`).join(' · ');
+        return `<div class="mois"><span class="lib">${esc(moisDe(k + '-01'))}</span>
+          <span class="barre"><i class="${o.j >= 12 ? 'plein' : ''}" style="width:${Math.round(o.j / maxRea * 100)}%"></i></span>
+          <span class="v">${nbj(o.j)} j</span></div>
+          <div class="note" style="margin:0 0 5px">${cl}</div>`;
+      }).join('') : '<p class="note">Aucun jour réalisé.</p>'}
+      <p class="note">Total : <b>${nbj(totRea)} j</b>. Chaque jour passé des unités d’œuvre compté dans son mois,
+      missions terminées comprises ; les filtres rôle, programme, témoins et client s’appliquent.</p></div>
     <div class="bloc"><h4>Charge par mois (jours-homme)</h4>
       ${cles.length ? cles.map(k => {
         const v = parMois.get(k);
