@@ -65,9 +65,10 @@
   /* Choix O / N / SO et OUI / NON : cases à bascule */
   .tog { display: inline-flex; gap: 2px; }
   .tog button { border: 1px solid var(--bord); background: #fff; color: var(--gris); border-radius: 3px; padding: 1px 6px; font-size: 11px; font-weight: 600; min-width: 26px; }
-  .tog button.on.v-O, .tog button.on.v-OUI { background: var(--ok); border-color: var(--ok); color: #fff; }
-  .tog button.on.v-N, .tog button.on.v-NON { background: var(--ko); border-color: var(--ko); color: #fff; }
+  .tog button.on.v-O, .tog button.on.v-OUI, .tog button.on.v-Favorable { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .tog button.on.v-N, .tog button.on.v-NON, .tog button.on.v-Defavorable { background: var(--ko); border-color: var(--ko); color: #fff; }
   .tog button.on.v-SO { background: var(--so); border-color: var(--so); color: #fff; }
+  .tog button.on:not(.v-O):not(.v-OUI):not(.v-N):not(.v-NON):not(.v-SO):not(.v-Favorable):not(.v-Defavorable) { background: var(--marine-fonce); border-color: var(--marine-fonce); color: #fff; }
   .tog.large button { padding: 2px 10px; font-size: 12px; }
 
   /* Points */
@@ -800,7 +801,7 @@ function panneauTransfert() {
     <div class="ligne"><label class="lbl">Visite pré-transfert nécessaire ?</label>${tog('trf-choix', r?.Visite_pretransfert, ['OUI', 'NON'], 'data-col="Visite_pretransfert"')}
       <span class="info">La visite pré-transfert n'est pas un audit.</span></div>
     <div class="ligne">${champTrfTexte('Responsable_revue', r?.Responsable_revue, 'Responsable de la revue')}
-      ${champTrfDate('Date_revue', r?.Date_revue, 'Date de la revue')}</div>
+      ${champTrfDate('Date_revue', r?.Date_revue || today(), 'Date de la revue')}</div>
     <h3 style="margin-top:16px">Décision</h3>
     <div class="ligne"><label class="lbl">Décision</label>${tog('trf-choix', r?.Decision, ['Favorable', 'Defavorable'], 'data-col="Decision"', true)}</div>
     ${r?.Decision === 'Defavorable' ? `<div class="ligne">${champTrfTexte('Justification_defavorable', r?.Justification_defavorable, 'Justification (à communiquer au client)', true)}</div>` : ''}
@@ -1482,7 +1483,9 @@ main.addEventListener('click', async ev => {
   if (act === 'trf-choix') {
     const col = b.dataset.col, cur = D.trf?.[col] || '';
     const v = cur === b.dataset.v ? '' : b.dataset.v;
-    return setTrf({ [col]: v });
+    const f = { [col]: v };
+    if (col === 'Decision' && v && !D.trf?.Date_decision) f.Date_decision = today();
+    return setTrf(f);
   }
   if (act === 'trf-doc') {
     const id = b.dataset.crit, cur = trfItem(id).documente || '';
