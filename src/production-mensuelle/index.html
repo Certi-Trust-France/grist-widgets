@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Production mensuelle</title>
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<style>
+/* Récapitulatif mensuel de production : onglet « Réalisé » (mois choisi) et onglet « Forecast »
+   (mois suivant). Lecture seule. Mêmes conventions que planning / suivi-evaluateurs. */
+:root {
+  color-scheme: light;
+  --bleu: #1e3a8a; --bleu-clair: #2563eb;
+  --fond: #eef2f7; --surface: #fff; --surface-2: #e2e8f0; --bord: #cbd5e1;
+  --texte: #1e293b; --texte-doux: #64748b; --texte-pale: #94a3b8;
+  --ok: #15803d; --ok-fond: #f0fdf4; --alerte: #b91c1c; --alerte-fond: #fef2f2; --attente: #b45309; --attente-fond: #fffbeb;
+  --ombre: 0 1px 2px rgba(15,23,42,.10);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px;
+       color: var(--texte); background: var(--fond); display: flex; flex-direction: column;
+       font-variant-numeric: tabular-nums; }
+.bandeau { flex-shrink: 0; background: var(--bleu); color: #fff; padding: 7px 12px;
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bandeau b { font-size: 13.5px; }
+.nav { display: inline-flex; align-items: center; gap: 4px; }
+.nav button { border: none; background: rgba(255,255,255,.16); color: #fff; border-radius: 4px;
+  height: 24px; min-width: 24px; cursor: pointer; font-family: inherit; font-size: 12px; padding: 0 7px; }
+.nav button:hover { background: rgba(255,255,255,.3); }
+#lblMois { font-weight: 700; min-width: 118px; text-align: center; }
+.ongs { display: flex; gap: 3px; }
+.ongs button { border: none; background: rgba(255,255,255,.14); color: #dbeafe; font-family: inherit;
+  font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 5px; cursor: pointer; }
+.ongs button.on { background: var(--fond); color: var(--bleu); }
+.pousse { flex: 1 1 auto; }
+.chip { background: rgba(255,255,255,.16); border-radius: 10px; padding: 1px 9px; font-size: 11px; white-space: nowrap; }
+.filtres { flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--bord); padding: 6px 12px;
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 11.5px; color: var(--texte-doux); }
+.filtres label { display: inline-flex; align-items: center; gap: 5px; }
+.filtres select, .filtres input { border: 1px solid var(--bord); border-radius: 5px; padding: 3px 6px;
+  font-family: inherit; font-size: 12px; color: var(--texte); background: var(--surface); }
+.err { background: var(--alerte-fond); color: var(--alerte); padding: 6px 12px; font-size: 12px; display: none; }
+main { flex: 1 1 auto; overflow: auto; padding: 10px 12px 24px; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.kpi { background: var(--surface); border-radius: 8px; box-shadow: var(--ombre); padding: 8px 10px; border-top: 3px solid var(--bleu-clair); }
+.kpi.ok { border-top-color: var(--ok); } .kpi.ko { border-top-color: var(--alerte); } .kpi.at { border-top-color: var(--attente); }
+.kpi.gris { border-top-color: var(--texte-pale); }
+.kpi h5 { margin: 0 0 3px; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--texte-doux); font-weight: 600; }
+.kpi .v { font-size: 19px; font-weight: 700; line-height: 1.2; }
+.kpi .s { font-size: 11px; color: var(--texte-doux); margin-top: 2px; }
+
+.bloc { background: var(--surface); border-radius: 8px; box-shadow: var(--ombre); padding: 9px 11px; margin-bottom: 10px; overflow-x: auto; }
+.bloc h4 { margin: 0 0 7px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--texte-doux); font-weight: 600; }
+.deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 10px; }
+.deux > .bloc { margin-bottom: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
+th, td { padding: 4px 7px; border-bottom: 1px solid var(--surface-2); text-align: right; white-space: nowrap; }
+th { font-size: 10.5px; color: var(--texte-doux); font-weight: 600; border-bottom: 1px solid var(--bord); position: sticky; top: 0; background: var(--surface); }
+th.l, td.l { text-align: left; white-space: normal; }
+td.l small { display: block; color: var(--texte-doux); font-size: 10.5px; }
+tfoot td { font-weight: 700; background: #f8fafc; border-top: 1px solid var(--bord); }
+td.z { color: var(--texte-pale); }
+td.ko { color: var(--alerte); font-weight: 600; } td.at { color: var(--attente); font-weight: 600; } td.ok { color: var(--ok); font-weight: 600; }
+.pt { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: baseline; }
+.jauge { display: inline-block; width: 70px; height: 8px; background: var(--surface-2); border-radius: 4px; overflow: hidden; vertical-align: middle; margin-right: 5px; }
+.jauge i { display: block; height: 100%; background: var(--bleu-clair); }
+.jauge i.trop { background: var(--alerte); }
+.note { font-size: 11px; color: var(--texte-doux); line-height: 1.5; margin: 6px 0 0; }
+.vide { padding: 30px; text-align: center; color: var(--texte-doux); }
+</style>
+</head>
+<body>
+
+<div class="bandeau">
+  <b>📈 Production mensuelle</b>
+  <span class="nav">
+    <button id="bPrec" title="Mois précédent">‹</button><span id="lblMois"></span>
+    <button id="bSuiv" title="Mois suivant">›</button><button id="bAuj">ce mois</button>
+  </span>
+  <span class="ongs" id="ongs"></span>
+  <span class="pousse"></span>
+  <span class="chip" id="cInfo"></span>
+</div>
+<div class="filtres">
+  <label>Programme <select id="fProg"></select></label>
+  <label>Évaluateur <select id="fEvr"></select></label>
+  <label>Population <select id="fPop">
+    <option value="">tous</option><option value="ct">salariés Certi-Trust</option><option value="ext">externes</option>
+  </select></label>
+  <label>Client <input id="fQ" type="search" placeholder="rechercher…" autocomplete="off"></label>
+</div>
+<div class="err" id="erreur"></div>
+<main id="zone"><div class="vide">Chargement…</div></main>
+
+<script>
+/* Lecture seule. Le CA d'un jour vient de Unites_d_oeuvre.Montant_journalier (formule Grist :
+   tarif jour de la commande × nombre d'évaluateurs hors OBS), réparti à parts égales entre les
+   personnes de l'UO. La facturation n'existe qu'au niveau de la commande (Propositions_prestation :
+   Facture, date_facturation, Reste_a_facturer) — la case Unites_d_oeuvre.Facture n'est pas utilisée.
+   fetchTable sur des tables autres que la table liée impose 'full'. */
+const TABLES = ['Unites_d_oeuvre', 'Evaluations', 'Entreprises', 'Programmes', 'Evaluateurs',
+                'Propositions_prestation', 'Absences_previsions'];
+const COULEURS = { PASSI: '#2563EB', PACS: '#059669', PRIS: '#D97706', PDIS: '#7C3AED', PAMS: '#DC2626', SECNUMCLOUD: '#0891B2' };
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const nb = v => (typeof v === 'number' && isFinite(v) ? v : 0);
+const ref1 = v => (typeof v === 'number' ? v : 0);
+const refs = v => (Array.isArray(v) && v[0] === 'L') ? v.slice(1).filter(x => x) : [];
+const dsDe = sec => (typeof sec === 'number' && sec) ? new Date(sec * 1000).toISOString().slice(0, 10) : null;
+const lignesDe = t => (t && t.id ? t.id : []).map((id, i) => { const r = { id }; for (const k of Object.keys(t)) r[k] = t[k][i]; return r; });
+const plus1 = ds => { const d = new Date(ds + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+const AUJ = (() => { const d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())).toISOString().slice(0, 10); })();
+const decMois = (ym, n) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+const finMois = ym => new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7), 0)).toISOString().slice(0, 10);
+const libMois = ym => MOIS[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4);
+const fj = n => n ? (Math.round(n * 100) / 100).toLocaleString('fr-FR') + ' j' : '—';
+const feur = n => n ? Math.round(n).toLocaleString('fr-FR') + ' €' : '—';
+const pct = (a, b) => b ? Math.round(a / b * 100) + ' %' : '—';
+const somme = (xs, f) => xs.reduce((s, x) => s + f(x), 0);
+const couleur = p => { const u = String(p || '').toUpperCase(); for (const k in COULEURS) if (u.includes(k)) return COULEURS[k]; return '#6B7280'; };
+const we = ds => [0, 6].includes(new Date(ds + 'T00:00:00Z').getUTCDay());
+
+function feries(annee) {
+  const a = annee % 19, b = Math.floor(annee / 100), c = annee % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mois = Math.floor((h + l - 7 * m + 114) / 31), jour = ((h + l - 7 * m + 114) % 31) + 1;
+  const p = Date.UTC(annee, mois - 1, jour), iso = ms => new Date(ms).toISOString().slice(0, 10), J = 86400000;
+  return new Set([`${annee}-01-01`, iso(p + J), `${annee}-05-01`, `${annee}-05-08`, iso(p + 39 * J), iso(p + 50 * J),
+    `${annee}-07-14`, `${annee}-08-15`, `${annee}-11-01`, `${annee}-11-11`, `${annee}-12-25`]);
+}
+const ouvre = ds => !we(ds) && !feries(+ds.slice(0, 4)).has(ds);
+const joursOuvres = ym => { const o = []; for (let d = ym + '-01'; d.slice(0, 7) === ym; d = plus1(d)) if (ouvre(d)) o.push(d); return o; };
+
+/* Jours d'une UO : week-ends sautés, fériés comptés, dernier jour porteur de la fraction
+   (1,5 j = 1 + 0,5) — même règle que le widget planning. */
+function joursUO(debut, jours) {
+  if (!debut || jours <= 0) return [];
+  if (jours < 1) return we(debut) ? [] : [{ ds: debut, w: jours }];
+  const out = []; let d = debut, n = 0, garde = 0;
+  while (n < jours && garde++ < 400) {
+    if (!we(d)) { out.push({ ds: d, w: Math.min(1, jours - n) }); n++; }
+    d = plus1(d);
+  }
+  return out;
+}
+
+const S = { D: null, mois: AUJ.slice(0, 7), onglet: 'realise', prog: '', evr: 0, pop: '', q: '',
+            cellules: [], missions: new Map(), commandes: new Map(), gens: new Map(), absences: [] };
+
+grist.ready({ requiredAccess: 'full' });
+let minuterie = null;
+grist.onRecords(() => { clearTimeout(minuterie); minuterie = setTimeout(charger, 300); });
+
+async function charger() {
+  try {
+    const res = await Promise.all(TABLES.map(n => grist.docApi.fetchTable(n).catch(() => null)));
+    const D = {};
+    TABLES.forEach((n, i) => { D[n] = res[i] ? lignesDe(res[i]) : null; });
+    for (const n of TABLES.slice(0, 6)) if (!D[n]) throw new Error(`table « ${n} » inaccessible`);
+    S.D = D;
+    construire();
+    erreur('');
+    rendre();
+  } catch (e) {
+    console.error(e);
+    erreur('Erreur de chargement : ' + (e.message || e));
+  }
+}
+function erreur(m) { $('erreur').textContent = m || ''; $('erreur').style.display = m ? 'block' : 'none'; }
+
+function construire() {
+  const D = S.D;
+  const ent = new Map(D.Entreprises.map(e => [e.id, e.Denomination || ('Entreprise #' + e.id)]));
+  const prog = new Map(D.Programmes.map(p => [p.id, p.Nom_du_programme || '']));
+  const aPlanning = D.Evaluateurs.some(e => 'planning' in e);
+
+  S.gens = new Map(D.Evaluateurs.filter(e => e.Evaluateur_Nom || e.Evaluateur_Prenom || e.Evaluateur_Trigramme).map(e => {
+    const tri = String(e.Evaluateur_Trigramme || '').trim()
+      || `${e.Evaluateur_Prenom || ''}${e.Evaluateur_Nom || ''}`.slice(0, 3).toUpperCase() || '#' + e.id;
+    return [e.id, { id: e.id, tri, nom: `${e.Evaluateur_Prenom || ''} ${e.Evaluateur_Nom || ''}`.trim() || tri,
+      ct: /certi.?trust/i.test(e.Employeur || ''), cout: nb(e.Cout_Jour_HT), planning: aPlanning ? !!e.planning : true }];
+  }));
+
+  S.commandes = new Map();
+  for (const p of D.Propositions_prestation) {
+    S.commandes.set(p.id, { id: p.id, montant: nb(p.Montant_PO), facture: nb(p.Facture), dateFact: dsDe(p.date_facturation),
+      reste: nb(p.Reste_a_facturer), jhVendus: nb(p.JH_vendus), libelle: p.Libelle_CH || p.Propale || '' });
+  }
+
+  S.missions = new Map();
+  for (const e of D.Evaluations) {
+    if (e.Statut === 'Annulé') continue;
+    const po = ref1(e.PO);
+    S.missions.set(e.id, { id: e.id, client: ent.get(ref1(e.Entreprise)) || e.Libelle || ('#' + e.id),
+      prog: prog.get(ref1(e.Programme)) || '', libelle: e.Libelle || '', statut: e.Statut || '',
+      terminee: !!e.Terminee || e.Statut === 'Terminé', vendus: nb(e.JH_vendus), po: S.commandes.has(po) ? po : 0,
+      cle: S.commandes.has(po) ? 'po' + po : 'ev' + e.id });
+  }
+
+  // Une cellule = un jour × une personne (hors OBS : colonne formule « evaluateurs »)
+  S.cellules = [];
+  for (const u of D.Unites_d_oeuvre) {
+    const m = S.missions.get(ref1(u.Evaluation));
+    if (!m) continue;
+    const gens = refs(u.evaluateurs);
+    if (!gens.length) continue;
+    const parPers = nb(u.Montant_journalier) / gens.length;
+    for (const { ds, w } of joursUO(dsDe(u.date_debut_incluse), nb(u.Jours)))
+      for (const id of gens)
+        S.cellules.push({ ds, m, evr: id, w, ca: parPers * w, cout: (S.gens.get(id)?.cout || 0) * w, sansTarif: !parPers });
+  }
+
+  S.absences = (D.Absences_previsions || []).map(a => ({ evr: ref1(a.Evaluateur), ds: dsDe(a.Date),
+    w: Math.min(1, nb(a.Duree) || 1), type: String(a.Type || '') })).filter(a => a.evr && a.ds);
+
+  const progs = [...new Set([...S.missions.values()].map(m => m.prog).filter(Boolean))].sort();
+  $('fProg').innerHTML = '<option value="">tous</option>' + progs.map(p => `<option ${S.prog === p ? 'selected' : ''}>${esc(p)}</option>`).join('');
+  const gens = [...S.gens.values()].sort((a, b) => (b.ct - a.ct) || a.tri.localeCompare(b.tri, 'fr'));
+  $('fEvr').innerHTML = '<option value="0">tous</option>' + gens.map(g =>
+    `<option value="${g.id}" ${S.evr === g.id ? 'selected' : ''}>${esc(g.tri)} — ${esc(g.nom)}</option>`).join('');
+}
+
+/* ── Filtres ── */
+const okMission = m => (!S.prog || m.prog === S.prog) && (!S.q || `${m.client} ${m.libelle}`.toLowerCase().includes(S.q.toLowerCase()));
+const okGen = id => { const g = S.gens.get(id);
+  return (!S.evr || id === S.evr) && (!S.pop || (g && (S.pop === 'ct') === g.ct)); };
+const cellulesF = () => S.cellules.filter(c => okMission(c.m) && okGen(c.evr));
+const dansMois = (ds, ym) => ds && ds.slice(0, 7) === ym;
+
+function libCommande(cle) {
+  const ms = [...S.missions.values()].filter(m => m.cle === cle);
+  const m = ms[0];
+  return { m, ms, titre: `${m.client}${m.prog ? ' · ' + m.prog : ''}`,
+    sous: ms.length > 1 ? `${ms.length} évaluations sur la même commande` : (m.libelle || '') };
+}
+
+/* ═════════ Onglet 1 : réalisé du mois ═════════ */
+function vueRealise() {
+  const ym = S.mois, fin = finMois(ym), borne = fin < AUJ ? fin : AUJ;
+  const cf = cellulesF();
+  const duMois = cf.filter(c => dansMois(c.ds, ym));
+  const faits = duMois.filter(c => c.ds <= AUJ), aVenir = duMois.filter(c => c.ds > AUJ);
+  const jh = somme(faits, c => c.w), ca = somme(faits, c => c.ca), cout = somme(faits, c => c.cout);
+  const sansTarif = faits.filter(c => c.sansTarif).length;
+
+  // Facturation et restes : niveau commande, toutes personnes confondues (filtres client/programme seulement)
+  const parCle = new Map();
+  for (const c of S.cellules) {
+    if (!okMission(c.m)) continue;
+    const o = parCle.get(c.m.cle) || { jhMois: 0, caMois: 0, aVenirMois: 0, caCumul: 0, jhCumul: 0, caTotal: 0 };
+    if (dansMois(c.ds, ym) && okGen(c.evr)) {
+      if (c.ds <= AUJ) { o.jhMois += c.w; o.caMois += c.ca; } else o.aVenirMois += c.w;
+    }
+    if (c.ds <= borne) { o.caCumul += c.ca; o.jhCumul += c.w; }
+    if (c.ds <= AUJ) o.caTotal += c.ca;
+    parCle.set(c.m.cle, o);
+  }
+  for (const m of S.missions.values()) if (m.po && okMission(m) && !parCle.has(m.cle))
+    parCle.set(m.cle, { jhMois: 0, caMois: 0, aVenirMois: 0, caCumul: 0, jhCumul: 0, caTotal: 0 });
+
+  const lignes = [];
+  for (const [cle, o] of parCle) {
+    const L = libCommande(cle), po = L.m.po ? S.commandes.get(L.m.po) : null;
+    const factFin = po && po.facture && (!po.dateFact || po.dateFact <= fin) ? po.facture : 0;
+    const factMois = po && po.dateFact && dansMois(po.dateFact, ym) ? po.facture : 0;
+    const nonFact = Math.max(0, o.caCumul - factFin);
+    const vendus = po?.jhVendus || somme(L.ms, m => m.vendus);
+    const toutesTerminees = L.ms.every(m => m.terminee);
+    const resteProdJ = toutesTerminees ? 0 : Math.max(0, vendus - somme(S.cellules.filter(c => c.m.cle === cle && c.ds <= AUJ), c => c.w));
+    const resteProdE = toutesTerminees || !po ? 0 : Math.max(0, po.montant - o.caTotal);
+    const resteFact = po ? po.reste : 0;
+    // On n'affiche que ce qui bouge ce mois-ci ou porte encore un enjeu
+    if (!o.jhMois && !o.aVenirMois && !factMois && !nonFact && !(resteFact && !toutesTerminees) && !(resteProdJ && o.jhCumul)) continue;
+    lignes.push({ L, po, o, factMois, nonFact, resteProdJ, resteProdE, resteFact, toutesTerminees });
+  }
+  lignes.sort((a, b) => b.o.caMois - a.o.caMois || b.nonFact - a.nonFact);
+
+  const factMoisTot = somme(lignes, l => l.factMois), nonFactTot = somme(lignes, l => l.nonFact);
+  const resteFactTot = somme(lignes.filter(l => !l.toutesTerminees), l => l.resteFact);
+  const resteProdJTot = somme(lignes, l => l.resteProdJ), resteProdETot = somme(lignes, l => l.resteProdE);
+  const passe = fin < AUJ, futur = (ym + '-01') > AUJ;
+
+  let h = `<div class="kpis">
+    <div class="kpi"><h5>Jours produits</h5><div class="v">${fj(jh)}</div>
+      <div class="s">${passe ? 'mois clos' : futur ? 'mois à venir' : 'au ' + AUJ.slice(8, 10) + '/' + AUJ.slice(5, 7)}${somme(aVenir, c => c.w) ? ` · +${fj(somme(aVenir, c => c.w))} planifiés d’ici fin de mois` : ''}</div></div>
+    <div class="kpi ok"><h5>CA produit</h5><div class="v">${feur(ca)}</div>
+      <div class="s">${jh ? Math.round(ca / jh).toLocaleString('fr-FR') + ' €/j moyen' : ''}${sansTarif ? ` · ${sansTarif} j sans tarif` : ''}</div></div>
+    <div class="kpi gris"><h5>Coût / marge</h5><div class="v">${feur(ca - cout)}</div>
+      <div class="s">coût ${feur(cout)} · marge ${pct(ca - cout, ca)}</div></div>
+    <div class="kpi"><h5>Facturé dans le mois</h5><div class="v">${feur(factMoisTot)}</div>
+      <div class="s">date de facturation des commandes</div></div>
+    <div class="kpi ${nonFactTot ? 'ko' : 'ok'}"><h5>Produit non facturé</h5><div class="v">${feur(nonFactTot)}</div>
+      <div class="s">CA produit à fin de mois − facturé</div></div>
+    <div class="kpi at"><h5>Reste à facturer</h5><div class="v">${feur(resteFactTot)}</div>
+      <div class="s">commandes non terminées (Reste_a_facturer)</div></div>
+    <div class="kpi at"><h5>Reste à produire</h5><div class="v">${fj(resteProdJTot)}</div>
+      <div class="s">${feur(resteProdETot)} · jours vendus − produits</div></div>
+  </div>`;
+
+  h += `<div class="bloc"><h4>Par commande — ${esc(libMois(ym))}</h4>`;
+  h += lignes.length ? `<table><thead><tr><th class="l">Client · programme</th><th>Jours du mois</th><th>CA du mois</th>
+      <th>CA produit cumulé</th><th>Facturé</th><th>Produit non facturé</th><th>Reste à facturer</th><th>Reste à produire</th></tr></thead><tbody>
+    ${lignes.map(l => `<tr>
+      <td class="l"><span class="pt" style="background:${couleur(l.L.m.prog)}"></span>${esc(l.L.titre)}
+        <small>${esc(l.L.sous)}${l.toutesTerminees ? ' · terminée' : ''}${l.po ? '' : ' · sans commande'}</small></td>
+      <td class="${l.o.jhMois ? '' : 'z'}">${fj(l.o.jhMois)}${l.o.aVenirMois ? ` <small style="color:var(--texte-pale)">+${fj(l.o.aVenirMois)}</small>` : ''}</td>
+      <td class="${l.o.caMois ? '' : 'z'}">${feur(l.o.caMois)}</td>
+      <td>${feur(l.o.caCumul)}</td>
+      <td class="${l.factMois ? 'ok' : ''}">${l.po && l.po.facture ? feur(l.po.facture) + (l.po.dateFact ? `<small style="display:block;color:var(--texte-doux)">${l.po.dateFact.slice(8, 10)}/${l.po.dateFact.slice(5, 7)}/${l.po.dateFact.slice(2, 4)}</small>` : '') : '—'}</td>
+      <td class="${l.nonFact ? 'ko' : 'z'}">${feur(l.nonFact)}</td>
+      <td class="${l.resteFact && !l.toutesTerminees ? 'at' : 'z'}">${l.toutesTerminees ? '—' : feur(l.resteFact)}</td>
+      <td class="${l.resteProdJ ? 'at' : 'z'}">${fj(l.resteProdJ)}${l.resteProdE ? `<small style="display:block;color:var(--texte-doux)">${feur(l.resteProdE)}</small>` : ''}</td>
+    </tr>`).join('')}</tbody>
+    <tfoot><tr><td class="l">Total</td><td>${fj(somme(lignes, l => l.o.jhMois))}</td><td>${feur(somme(lignes, l => l.o.caMois))}</td>
+      <td>${feur(somme(lignes, l => l.o.caCumul))}</td><td>${feur(factMoisTot)} <small>dans le mois</small></td>
+      <td>${feur(nonFactTot)}</td><td>${feur(resteFactTot)}</td><td>${fj(resteProdJTot)}</td></tr></tfoot></table>`
+    : '<div class="vide">Rien de produit ni à facturer pour ce filtre.</div>';
+  h += `<p class="note">Jours et CA du mois : jours passés des unités d’œuvre (observateurs exclus), filtres évaluateur/population compris ;
+    en gris, les jours encore à venir dans le mois. Facturation, restes et cumuls : niveau commande, toutes personnes confondues.
+    « Produit non facturé » = CA produit jusqu’à la fin du mois − montant facturé si sa date est antérieure.</p></div>`;
+
+  h += blocEvaluateurs(faits, aVenir, `Par évaluateur — ${libMois(ym)}`);
+  return h;
+}
+
+function blocEvaluateurs(faits, aVenir, titre) {
+  const map = new Map();
+  for (const [liste, k] of [[faits, 'f'], [aVenir, 'a']]) for (const c of liste) {
+    const o = map.get(c.evr) || { f: 0, a: 0, ca: 0, cout: 0 };
+    o[k] += c.w; if (k === 'f') { o.ca += c.ca; o.cout += c.cout; }
+    map.set(c.evr, o);
+  }
+  const rows = [...map].map(([id, o]) => ({ g: S.gens.get(id) || { tri: '#' + id, nom: '', ct: false }, o }))
+    .sort((a, b) => b.o.f - a.o.f || b.o.a - a.o.a);
+  if (!rows.length) return '';
+  return `<div class="bloc"><h4>${esc(titre)}</h4><table><thead><tr><th class="l">Évaluateur</th><th>Jours produits</th>
+      <th>Encore planifiés</th><th>CA produit</th><th>Coût</th><th>Marge</th></tr></thead><tbody>
+    ${rows.map(({ g, o }) => `<tr><td class="l"><b>${esc(g.tri)}</b> ${esc(g.nom)}<small>${g.ct ? 'Certi-Trust' : 'externe'}</small></td>
+      <td>${fj(o.f)}</td><td class="${o.a ? '' : 'z'}">${fj(o.a)}</td><td>${feur(o.ca)}</td><td>${feur(o.cout)}</td>
+      <td>${pct(o.ca - o.cout, o.ca)}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td class="l">Total</td><td>${fj(somme(rows, r => r.o.f))}</td><td>${fj(somme(rows, r => r.o.a))}</td>
+      <td>${feur(somme(rows, r => r.o.ca))}</td><td>${feur(somme(rows, r => r.o.cout))}</td>
+      <td>${pct(somme(rows, r => r.o.ca - r.o.cout), somme(rows, r => r.o.ca))}</td></tr></tfoot></table></div>`;
+}
+
+/* ═════════ Onglet 2 : forecast du mois suivant ═════════ */
+function vueForecast() {
+  const ym = decMois(S.mois, 1), ouvres = joursOuvres(ym), setOuvres = new Set(ouvres);
+  const cf = cellulesF().filter(c => dansMois(c.ds, ym));
+  const jhPlan = somme(cf, c => c.w), caPlan = somme(cf, c => c.ca);
+
+  // Capacité : tous les évaluateurs cochés « planning » (Certi-Trust et externes), filtres appliqués
+  const parGen = new Map();
+  const ligne = id => { if (!parGen.has(id)) parGen.set(id, { cap: 0, abs: 0, prev: 0, plan: 0, ca: 0 }); return parGen.get(id); };
+  for (const g of S.gens.values()) if (g.planning && okGen(g.id)) ligne(g.id).cap = ouvres.length;
+  for (const a of S.absences) {
+    if (!setOuvres.has(a.ds) || !okGen(a.evr) || !parGen.has(a.evr)) continue;
+    if (a.type === 'Prévision') ligne(a.evr).prev += a.w; else ligne(a.evr).abs += a.w;
+  }
+  for (const c of cf) { const o = ligne(c.evr); o.plan += c.w; o.ca += c.ca; }
+
+  const rows = [...parGen].map(([id, o]) => {
+    const net = Math.max(0, o.cap - o.abs);
+    return { g: S.gens.get(id) || { tri: '#' + id, nom: '', ct: false }, o, net, dispo: Math.max(0, net - o.plan - o.prev) };
+  }).sort((a, b) => (b.g.ct - a.g.ct) || a.g.tri.localeCompare(b.g.tri, 'fr'));
+  const capNet = somme(rows, r => r.net), dispo = somme(rows, r => r.dispo), prevTot = somme(rows, r => r.o.prev);
+  const absTot = somme(rows, r => r.o.abs);
+
+  // Tarif moyen pour estimer le CA atteignable : celui du planifié, sinon du réalisé du mois choisi
+  const realM = cellulesF().filter(c => dansMois(c.ds, S.mois) && c.ca);
+  const tjm = jhPlan && caPlan ? caPlan / jhPlan : (somme(realM, c => c.w) ? somme(realM, c => c.ca) / somme(realM, c => c.w) : 0);
+
+  // Missions ouvertes dont il reste des jours vendus à produire, sans aucun jour posé ce mois-là
+  const posees = new Set(cf.map(c => c.m.id));
+  const enAttente = [...S.missions.values()].filter(m => !m.terminee && okMission(m) && m.vendus && !posees.has(m.id))
+    .map(m => ({ m, reste: m.vendus - somme(S.cellules.filter(c => c.m.id === m.id && c.ds <= AUJ), c => c.w),
+                 futur: somme(S.cellules.filter(c => c.m.id === m.id && c.ds > finMois(ym)), c => c.w) }))
+    .filter(x => x.reste > 0.01).sort((a, b) => b.reste - a.reste);
+
+  let h = `<div class="kpis">
+    <div class="kpi"><h5>Planifié ${esc(libMois(ym))}</h5><div class="v">${fj(jhPlan)}</div><div class="s">${feur(caPlan)} de CA planifié</div></div>
+    <div class="kpi gris"><h5>Capacité nette</h5><div class="v">${fj(capNet)}</div>
+      <div class="s">${ouvres.length} j ouvrés × ${rows.filter(r => r.o.cap).length} pers. − ${fj(absTot)} congés/indispo</div></div>
+    <div class="kpi ${capNet && (jhPlan + prevTot) / capNet > 1 ? 'ko' : 'ok'}"><h5>Taux de charge</h5><div class="v">${pct(jhPlan + prevTot, capNet)}</div>
+      <div class="s">planifié${prevTot ? ' + prévisions évaluateurs' : ''} / capacité nette</div></div>
+    <div class="kpi at"><h5>Encore possible</h5><div class="v">${fj(dispo)}</div>
+      <div class="s">${tjm ? '≈ ' + feur(dispo * tjm) + ` à ${Math.round(tjm).toLocaleString('fr-FR')} €/j` : 'jours libres'}</div></div>
+    <div class="kpi ok"><h5>CA atteignable</h5><div class="v">${feur(caPlan + dispo * tjm)}</div><div class="s">planifié + disponible estimé</div></div>
+  </div>`;
+
+  h += `<div class="bloc"><h4>Charge par évaluateur — ${esc(libMois(ym))}</h4>
+    <table><thead><tr><th class="l">Évaluateur</th><th>Capacité</th><th>Congés / indispo</th><th>Planifié</th>
+      <th>Prévision</th><th>Disponible</th><th class="l">Charge</th><th>CA planifié</th></tr></thead><tbody>
+    ${rows.map(({ g, o, net, dispo }) => { const t = net ? (o.plan + o.prev) / net : (o.plan ? 2 : 0);
+      return `<tr><td class="l"><b>${esc(g.tri)}</b> ${esc(g.nom)}<small>${g.ct ? 'Certi-Trust' : 'externe'}${o.cap ? '' : ' · hors planning'}</small></td>
+      <td>${o.cap ? fj(o.cap) : '—'}</td><td class="${o.abs ? '' : 'z'}">${fj(o.abs)}</td><td>${fj(o.plan)}</td>
+      <td class="${o.prev ? '' : 'z'}">${fj(o.prev)}</td><td class="${dispo ? 'ok' : 'z'}">${fj(dispo)}</td>
+      <td class="l"><span class="jauge"><i class="${t > 1 ? 'trop' : ''}" style="width:${Math.min(100, Math.round(t * 100))}%"></i></span>${net ? pct(o.plan + o.prev, net) : ''}</td>
+      <td>${feur(o.ca)}</td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td class="l">Total</td><td>${fj(somme(rows, r => r.o.cap))}</td><td>${fj(absTot)}</td><td>${fj(somme(rows, r => r.o.plan))}</td>
+      <td>${fj(prevTot)}</td><td>${fj(dispo)}</td><td class="l">${pct(somme(rows, r => r.o.plan) + prevTot, capNet)}</td><td>${feur(somme(rows, r => r.o.ca))}</td></tr></tfoot></table>
+    <p class="note">Capacité = jours ouvrés du mois (week-ends et fériés exclus) pour chaque évaluateur coché « planning », Certi-Trust et externes.
+    Congés / indispo et « Prévision » viennent de la page Absences et prévisions. Disponible = capacité − congés/indispo − planifié − prévision.</p></div>`;
+
+  const parCle = new Map();
+  for (const c of cf) { const o = parCle.get(c.m.cle) || { j: 0, ca: 0, gens: new Set() }; o.j += c.w; o.ca += c.ca; o.gens.add(c.evr); parCle.set(c.m.cle, o); }
+  const clients = [...parCle].map(([cle, o]) => ({ L: libCommande(cle), o })).sort((a, b) => b.o.ca - a.o.ca);
+  h += `<div class="deux"><div class="bloc"><h4>Planifié par commande — ${esc(libMois(ym))}</h4>
+    ${clients.length ? `<table><thead><tr><th class="l">Client · programme</th><th>Jours</th><th>CA</th><th class="l">Équipe</th></tr></thead><tbody>
+      ${clients.map(({ L, o }) => `<tr><td class="l"><span class="pt" style="background:${couleur(L.m.prog)}"></span>${esc(L.titre)}<small>${esc(L.sous)}</small></td>
+        <td>${fj(o.j)}</td><td>${feur(o.ca)}</td><td class="l">${[...o.gens].map(id => esc(S.gens.get(id)?.tri || '#' + id)).join(', ')}</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td class="l">Total</td><td>${fj(jhPlan)}</td><td>${feur(caPlan)}</td><td></td></tr></tfoot></table>`
+      : '<div class="vide">Rien de planifié ce mois-là pour ce filtre.</div>'}</div>
+    <div class="bloc"><h4>Reste à produire non posé sur ${esc(libMois(ym))}</h4>
+    ${enAttente.length ? `<table><thead><tr><th class="l">Mission</th><th>Reste à produire</th><th>Déjà posé après</th></tr></thead><tbody>
+      ${enAttente.map(x => `<tr><td class="l"><span class="pt" style="background:${couleur(x.m.prog)}"></span>${esc(x.m.client)}${x.m.prog ? ' · ' + esc(x.m.prog) : ''}<small>${esc(x.m.statut)}</small></td>
+        <td class="at">${fj(x.reste)}</td><td class="${x.futur ? '' : 'z'}">${fj(x.futur)}</td></tr>`).join('')}</tbody></table>
+      <p class="note">Missions non terminées dont les jours vendus ne sont pas encore produits, sans aucun jour posé ce mois-là :
+      candidates pour remplir le disponible.</p>`
+      : '<div class="vide">Aucune mission en attente.</div>'}</div></div>`;
+  return h;
+}
+
+/* ═════════ Rendu ═════════ */
+function rendre() {
+  $('lblMois').textContent = libMois(S.mois);
+  $('ongs').innerHTML = [['realise', `Réalisé ${libMois(S.mois)}`], ['forecast', `Forecast ${libMois(decMois(S.mois, 1))}`]]
+    .map(([k, l]) => `<button class="${S.onglet === k ? 'on' : ''}" data-o="${k}">${esc(l)}</button>`).join('');
+  for (const b of $('ongs').querySelectorAll('button')) b.onclick = () => { S.onglet = b.dataset.o; rendre(); };
+  if (!S.D) return;
+  $('cInfo').textContent = `${S.cellules.length} jours-personne · ${S.missions.size} évaluations`;
+  const z = $('zone'), top = z.scrollTop;
+  z.innerHTML = S.onglet === 'realise' ? vueRealise() : vueForecast();
+  z.scrollTop = top;
+}
+
+$('bPrec').onclick = () => { S.mois = decMois(S.mois, -1); rendre(); };
+$('bSuiv').onclick = () => { S.mois = decMois(S.mois, 1); rendre(); };
+$('bAuj').onclick = () => { S.mois = AUJ.slice(0, 7); rendre(); };
+$('fProg').onchange = e => { S.prog = e.target.value; rendre(); };
+$('fEvr').onchange = e => { S.evr = +e.target.value; rendre(); };
+$('fPop').onchange = e => { S.pop = e.target.value; rendre(); };
+$('fQ').oninput = e => { S.q = e.target.value.trim(); rendre(); };
+
+rendre();
+charger();
+</script>
+</body>
+</html>
