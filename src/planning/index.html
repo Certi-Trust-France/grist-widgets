@@ -386,6 +386,21 @@
     }
     .pv-chip.pv-clos { opacity: .6; font-style: italic; }
 
+    /* ── Vue « Réalisé par mois » ── */
+    .rea { padding: 10px 14px 24px; }
+    .rea h2 { font-size: 13px; color: #1e3a8a; margin: 14px 0 6px; }
+    .rea-note { font-size: 11px; color: #64748b; line-height: 1.5; }
+    .rea table { border-collapse: collapse; background: #fff; font-size: 11.5px; }
+    .rea th, .rea td { border: 1px solid #e5e7eb; padding: 3px 8px; text-align: right; white-space: nowrap; }
+    .rea thead th { position: sticky; top: 0; z-index: 2; background: #1e3a8a; color: #fff; font-weight: 700; }
+    .rea thead th.auj { background: #b45309; }
+    .rea th.l, .rea td.l { text-align: left; }
+    .rea td.tot, .rea tr.tot td { font-weight: 700; background: #eef2ff; }
+    .rea tr.auj td { background: #fef9c3; }
+    .rea tr.fut td, .rea td.fut { color: #94a3b8; }
+    .rea small { color: #a21caf; font-size: 10px; margin-left: 2px; }
+    .rea-pt { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+
     /* ── Fenêtre fiche mission (reprise de revue-dossier) ── */
     .fm-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(15,23,42,.35); display: none;
       align-items: flex-start; justify-content: center; padding: 3vh 8px; }
@@ -483,6 +498,7 @@
     <option value="year">Année</option>
     <option value="quarter">Trimestre</option>
     <option value="month">Mois</option>
+    <option value="realise">Réalisé par mois</option>
   </select>
   <div class="legend">
     <span class="legend-item"><span class="legend-dot" style="background:#2563EB"></span>PASSI</span>
@@ -1059,7 +1075,7 @@ function updatePeriodLabel() {
   const el = document.getElementById('period-label');
   if (viewMode === 'cont') {
     el.textContent = `${viewYear} – ${viewYear + 1}`;
-  } else if (viewMode === 'year') {
+  } else if (viewMode === 'year' || viewMode === 'realise') {
     el.textContent = String(viewYear);
   } else if (viewMode === 'quarter') {
     el.textContent = `T${viewQuarter + 1} ${viewYear}`;
@@ -1070,7 +1086,7 @@ function updatePeriodLabel() {
 
 function navigate(dir) {
   recenter = true;
-  if (viewMode === 'year' || viewMode === 'cont') {
+  if (viewMode === 'year' || viewMode === 'cont' || viewMode === 'realise') {
     viewYear += dir;
   } else if (viewMode === 'quarter') {
     viewQuarter += dir;
@@ -1130,6 +1146,7 @@ function planEvalIcon(planEval) {
 function render() {
   updatePeriodLabel();
   const wrapper = document.getElementById('table-wrapper');
+  if (viewMode === 'realise') return renderRealise(wrapper);
 
   if (!evaluateurs.length && !lots.length) {
     wrapper.innerHTML = `
@@ -1344,6 +1361,76 @@ function render() {
   const absNote = (absOk ? `${absences.length} absence(s)/prévision(s) · ` : `Table ${T_ABS} absente : prévisions et congés désactivés · `)
     + (prevOk ? `${previsions.length} prévision(s) client · ` : `Table ${T_PREV} absente : colonne Prévisions désactivée · `);
   showStatus(`${prefix}${absNote}${lotCount} lot(s) dont ${lotsResolus} placés, ${lotsTetra} avec tetra, ${lotsObs} avec OBS · ${countOraux()} affectation(s) d'oral · ${evalCount} évaluateur(s) (${ctEvals.length} CT, ${extEvals.length} ext) · ${days.length} jours`);
+}
+
+// ── Vue « Réalisé par mois » ───────────────────────────────────────────────
+// Jours-homme par mois sur l'année affichée, lus dans toutes les UO (pas seulement la section
+// liée) : un jour est « réalisé » s'il est passé (aujourd'hui inclus), « planifié » sinon.
+// Observateurs exclus comme dans la charge ; prévisions client et absences n'y entrent pas.
+function renderRealise(wrapper) {
+  sel = null;
+  multi = new Set();
+  const now = new Date();
+  const today = toDateStr(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
+  const y = String(viewYear);
+  const moisAuj = today.slice(0, 4) === y ? +today.slice(5, 7) - 1 : (today.slice(0, 4) > y ? 12 : -1);
+  const parEvr = new Map(), parEval = new Map(); // id → { r: [12], p: [12] }
+  const add = (map, id, m, w, fait) => {
+    if (!map.has(id)) map.set(id, { r: Array(12).fill(0), p: Array(12).fill(0) });
+    map.get(id)[fait ? 'r' : 'p'][m] += w;
+  };
+  uoRows.forEach(u => {
+    if (!u.ds || !u.evaluation) return;
+    const gens = [...new Set([u.RE, ...u.ETA, ...u.ETM].filter(Boolean))];
+    if (!gens.length) return;
+    uoDays({ dateDebut: new Date(u.ds + 'T00:00:00Z'), jours: u.jours }).forEach(({ ds, w }) => {
+      if (ds.slice(0, 4) !== y) return;
+      const m = +ds.slice(5, 7) - 1, fait = ds <= today;
+      gens.forEach(id => { add(parEvr, id, m, w, fait); add(parEval, u.evaluation, m, w, fait); });
+    });
+  });
+
+  const somme = a => a.reduce((n, x) => n + x, 0);
+  const cel = (r, p) => (r ? fmtJ(r) : (p ? '' : '·'))
+    + (p ? ` <small title="planifié, pas encore réalisé">+${fmtJ(p)}</small>` : '');
+  const ligneCls = m => m === moisAuj ? 'auj' : m > moisAuj ? 'fut' : '';
+
+  const gens = [...parEvr.keys()].map(id => evaluateursTous.find(e => e.id === id)
+      || { id, tri: '#' + id, nom: `Évaluateur #${id}`, emp: '', ct: false })
+    .sort((a, b) => (b.ct - a.ct) || a.tri.localeCompare(b.tri, 'fr'));
+  const totMois = m => ({ r: somme(gens.map(g => parEvr.get(g.id).r[m])), p: somme(gens.map(g => parEvr.get(g.id).p[m])) });
+  const totR = somme(gens.map(g => somme(parEvr.get(g.id).r))), totP = somme(gens.map(g => somme(parEvr.get(g.id).p)));
+
+  let h = `<div class="rea">
+    <p class="rea-note">Jours-homme ${y} lus dans les unités d'œuvre (RE, ETA, ETM — observateurs exclus).
+      Chiffre noir = réalisé (jour passé) ; <small>+x</small> = planifié, pas encore réalisé.
+      Les prévisions client et les absences ne comptent pas.</p>
+    <h2>Par évaluateur</h2>`;
+  if (!gens.length) {
+    h += `<p class="rea-note">Aucune unité d'œuvre en ${y}.</p></div>`;
+  } else {
+    h += `<table><thead><tr><th class="l">Mois</th><th>Total</th>${gens.map(g =>
+        `<th title="${esc(g.nom + (g.emp ? ' — ' + g.emp : ''))}">${esc(g.tri)}</th>`).join('')}</tr></thead><tbody>`
+      + MONTHS_FR.map((mn, m) => { const t = totMois(m);
+        return `<tr class="${ligneCls(m)}"><td class="l">${mn}</td><td class="tot">${cel(t.r, t.p)}</td>${gens.map(g =>
+          `<td>${cel(parEvr.get(g.id).r[m], parEvr.get(g.id).p[m])}</td>`).join('')}</tr>`; }).join('')
+      + `</tbody><tfoot><tr class="tot"><td class="l">Total ${y}</td><td>${cel(totR, totP)}</td>${gens.map(g =>
+          `<td>${cel(somme(parEvr.get(g.id).r), somme(parEvr.get(g.id).p))}</td>`).join('')}</tr></tfoot></table>`;
+
+    const evals = [...parEval.keys()].map(id => ({ id, e: evalInfo.get(id), v: parEval.get(id) }))
+      .sort((a, b) => somme(b.v.r) - somme(a.v.r) || somme(b.v.p) - somme(a.v.p));
+    h += `<h2>Par client / évaluation</h2>
+      <table><thead><tr><th class="l">Client · programme</th>${MONTHS_FR.map((mn, m) =>
+        `<th class="${m === moisAuj ? 'auj' : ''}">${mn.slice(0, 4)}.</th>`).join('')}<th>Total</th><th>Vendus</th></tr></thead><tbody>`
+      + evals.map(({ id, e, v }) => `<tr><td class="l" title="${esc(e ? [e.libelle, e.statut].filter(Boolean).join(' — ') : '')}">
+          <span class="rea-pt" style="background:${progColor(e?.prog)}"></span>${esc(e ? evalLabel(e) : 'Évaluation #' + id)}</td>
+          ${v.r.map((r, m) => `<td class="${m > moisAuj ? 'fut' : ''}">${cel(r, v.p[m])}</td>`).join('')}
+          <td class="tot">${cel(somme(v.r), somme(v.p))}</td><td>${e?.vendus ? fmtJ(e.vendus) : ''}</td></tr>`).join('')
+      + `</tbody></table></div>`;
+  }
+  wrapper.innerHTML = h;
+  wrapper.scrollTop = 0;
+  showStatus(`Réalisé ${y} : ${fmtJ(totR) || '0'} j-h réalisés · ${fmtJ(totP) || '0'} j-h planifiés à venir · ${gens.length} évaluateur(s)`);
 }
 
 // ── DOM helpers ────────────────────────────────────────────────────────────
