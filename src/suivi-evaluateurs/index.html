@@ -476,6 +476,18 @@ function examensDetailPour(evId) {
   return out.sort((a, b) => b.d.localeCompare(a.d));
 }
 
+/* Évaluations (missions) où l'évaluateur a au moins une unité d'œuvre passée, hors filtres de la vue. */
+function evaluationsRealisees(tri) {
+  const map = new Map();
+  for (const l of S.lignesTous) {
+    if (l.tri !== tri || !l.fait) continue;
+    const o = map.get(l.mission.id) || { m: l.mission, j: 0, fin: '', roles: new Set() };
+    o.j += l.j; o.roles.add(l.role); if (l.d && l.d > o.fin) o.fin = l.d;
+    map.set(l.mission.id, o);
+  }
+  return [...map.values()].sort((a, b) => b.fin.localeCompare(a.fin));
+}
+
 function vueCharge(ls) {
   const parMois = new Map();
   for (const l of ls) { if (!l.d) continue;
@@ -484,6 +496,7 @@ function vueCharge(ls) {
   const max = Math.max(1, ...parMois.values());
   const g = S.gens.find(x => x.tri === S.tri) || { nom: S.tri };
   const examMois = examensParMoisPour(g.id);
+  const evalReal = evaluationsRealisees(S.tri);
   const detailExam = examensDetailPour(g.id);
   const clesExam = [...examMois.keys()].sort();
   const maxExam = Math.max(1, ...clesExam.map(k => examMois.get(k).ecrits + examMois.get(k).oraux));
@@ -510,6 +523,11 @@ function vueCharge(ls) {
       }).join('') : '<p class="note">Aucun examen réalisé.</p>'}
       <p class="note">${clesExam.reduce((s, k) => s + examMois.get(k).ecrits, 0)} écrit(s) corrigé(s),
       ${clesExam.reduce((s, k) => s + examMois.get(k).oraux, 0)} oral(aux) évalué(s), toutes dates passées confondues.</p></div>
+    <div class="bloc" style="grid-column: span 2; max-height: 320px; overflow: auto">
+      <h4>Évaluations réalisées</h4>
+      ${evalReal.length ? evalReal.map(o => `<div class="kv"><span>${esc(o.m.client)}${o.m.prog ? ' · ' + esc(o.m.prog) : ''}
+        · ${[...o.roles].join('/')}</span><b>${nbj(o.j)} j · ${fr(o.fin)}</b></div>`).join('')
+        : '<p class="note">Aucune évaluation réalisée.</p>'}</div>
     <div class="bloc" style="grid-column: span 2; max-height: 320px; overflow: auto">
       <h4>Examens réalisés — détail par client</h4>
       ${detailExam.length ? detailExam.map(x => `<div class="kv"><span>${fr(x.d)} · ${x.type} · ${esc(x.client)}</span>
