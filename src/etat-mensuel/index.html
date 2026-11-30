@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>État mensuel</title>
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<style>
+:root { --bleu:#1e3a8a; --fond:#eef2f7; --surface:#fff; --bord:#cbd5e1; --texte:#1e293b; --doux:#64748b;
+        --alerte:#b91c1c; --ombre:0 1px 2px rgba(15,23,42,.10); }
+*, *::before, *::after { box-sizing: border-box; }
+body { margin:0; font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:13px;
+       color:var(--texte); background:var(--fond); font-variant-numeric: tabular-nums; }
+.bandeau { background:var(--bleu); color:#fff; padding:7px 12px; display:flex; gap:9px; align-items:center; }
+.bandeau b { font-size:13.5px; }
+.err { background:#fef2f2; color:#991b1b; padding:6px 12px; font-size:12px; }
+.filtres { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding:8px 12px; background:var(--surface);
+           border-bottom:1px solid var(--bord); font-size:12px; }
+select, input[type=search] { font: inherit; padding:2px 4px; }
+main { padding:10px 12px; }
+.bloc { background:var(--surface); border-radius:7px; box-shadow:var(--ombre); padding:10px 12px; margin-bottom:10px; overflow:auto; }
+h4 { margin:0 0 8px; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--doux); }
+h3 { margin:0 0 6px; font-size:13px; }
+table { border-collapse:collapse; width:100%; }
+th { text-align:left; font-size:10px; text-transform:uppercase; color:var(--doux); padding:3px 6px; border-bottom:1px solid var(--bord); }
+td { padding:3px 6px; border-bottom:1px solid #eef2f7; }
+td.n, th.n { text-align:right; }
+tr.tot td { font-weight:700; border-top:1px solid var(--bord); }
+.note { color:var(--doux); font-size:11px; margin:6px 0 0; }
+.pers { cursor:pointer; color:var(--bleu); }
+</style>
+</head>
+<body>
+<div class="bandeau"><b>📅 État mensuel de production</b></div>
+<div id="erreur" class="err" style="display:none"></div>
+<div class="filtres">
+  <label>Mois <select id="fMois"></select></label>
+  <label>Évaluateur <select id="fEv"><option value="">tous</option></select></label>
+  <label>Programme <select id="fProg"><option value="">tous</option></select></label>
+  <input type="search" id="fQ" placeholder="chercher un client…">
+</div>
+<main id="zone">Chargement…</main>
+
+<script>
+/* fetchTable sur des tables autres que la table liée impose 'full' ; ce widget est en lecture seule. */
+grist.ready({ requiredAccess: 'full' });
+const TABLES = ['Evaluations', 'Entreprises', 'Programmes', 'Evaluateurs', 'Unites_d_oeuvre',
+                'Examens_ecrits', 'Examens_oraux', 'Qualifications_List'];
+const TEMOIN = /prestation\s*t[ée]moin/i;
+const S = { D: null, gens: [], jours: [], exams: [] };
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const nb = v => (typeof v === 'number' ? v : 0);
+const nbj = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
+const dsDe = sec => (typeof sec === 'number' && sec) ? new Date(sec * 1000).toISOString().slice(0, 10) : null;
+const fr = d => d.slice(8,10) + '/' + d.slice(5,7) + '/' + d.slice(2,4);
+const AUJ = () => new Date().toISOString().slice(0, 10);
+const plus1 = ds => { const d = new Date(ds + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const moisLib = k => MOIS[+k.slice(5,7) - 1] + ' ' + k.slice(0,4);
+const lignesDe = t => (t && t.id ? t.id : []).map((id, i) => { const r = { id }; for (const k of Object.keys(t)) r[k] = t[k][i]; return r; });
+const refs = v => (Array.isArray(v) && v[0] === 'L') ? v.slice(1).filter(x => x) : [];
+const ref1 = v => (typeof v === 'number' ? v : (v && (v.rowId || v.id)) || 0);
+const parId = (t, id) => S.D[t].find(r => r.id === id) || null;
+
+/* Jours ouvrés d'une unité d'œuvre à partir de date_debut_incluse, week-ends sautés (règle des autres widgets). */
+function joursUO(u) {
+  const out = []; let ds = dsDe(u.date_debut_incluse);
+  let reste = Math.max(1, Math.ceil(nb(u.Jours) || 1)), garde = 0;
+  while (ds && reste > 0 && garde++ < 60) {
+    if (![0, 6].includes(new Date(ds + 'T00:00:00Z').getUTCDay())) { out.push(ds); reste--; }
+    ds = plus1(ds);
+  }
+  return out;
+}
+
+async function charger() {
+  try {
+    const res = await Promise.all(TABLES.map(n => grist.docApi.fetchTable(n).catch(() => null)));
+    const D = {};
+    TABLES.forEach((n, i) => { if (!res[i]) throw new Error('table « ' + n + ' » inaccessible'); D[n] = lignesDe(res[i]); });
+    S.D = D; construire(); $('erreur').style.display = 'none'; rendre();
+  } catch (e) {
+    console.error(e);
+    $('erreur').textContent = 'Erreur de chargement : ' + (e.message || e); $('erreur').style.display = '';
+    $('zone').textContent = 'Données indisponibles.';
+  }
+}
+
+function construire() {
+  const auj = AUJ();
+  const libGen = e => `${e.Evaluateur_Prenom || ''} ${e.Evaluateur_Nom || ''}`.trim() || e.Evaluateur_Trigramme || ('#' + e.id);
+  S.gens = S.D.Evaluateurs.filter(e => e.Evaluateur_Nom || e.Evaluateur_Prenom || e.Evaluateur_Trigramme)
+    .map(e => ({ id: e.id, nom: libGen(e) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const nomDe = new Map(S.gens.map(g => [g.id, g.nom]));
+
+  /* Un jour réalisé = un jour ouvré passé de l'unité d'œuvre ; Jours est réparti à parts égales sur ses jours. */
+  S.jours = [];
+  for (const e of S.D.Evaluations) {
+    if (e.Statut === 'Annulé') continue;
+    const client = (parId('Entreprises', ref1(e.Entreprise)) || {}).Denomination || e.Libelle || ('#' + e.id);
+    const prog = (parId('Programmes', ref1(e.Programme)) || {}).Nom_du_programme || '';
+    for (const u of S.D.Unites_d_oeuvre) {
+      if (ref1(u.Evaluation) !== e.id) continue;
+      const js = joursUO(u); if (!js.length) continue;
+      const part = (nb(u.Jours) || 1) / js.length;
+      const roles = [['RE', ref1(u.RE) ? [ref1(u.RE)] : []], ['ETA', refs(u.ETA)], ['ETM', refs(u.ETM)], ['OBS', refs(u.OBS)]];
+      for (const d of js) {
+        if (d >= auj) continue;
+        for (const [role, ids] of roles) for (const id of ids) if (nomDe.has(id))
+          S.jours.push({ ev: id, nom: nomDe.get(id), mois: d.slice(0, 7), d, role, j: part, client, prog,
+                         evalId: e.id, uo: u.Unite_d_oeuvre || '—', temoin: TEMOIN.test(u.Unite_d_oeuvre || '') });
+      }
+    }
+  }
+
+  S.exams = [];
+  const add = (liste, type) => {
+    for (const x of liste) {
+      const d = dsDe(x.date_heure); if (!d || d >= auj) continue;
+      const q = type === 'Écrit' ? parId('Qualifications_List', ref1(x.Qualification)) : parId('Programmes', ref1(x.Programme));
+      const prog = type === 'Écrit' ? (parId('Programmes', ref1((q || {}).Programme)) || {}).Nom_du_programme || ''
+                                    : (q || {}).Nom_du_programme || '';
+      const cible = q ? (q.Qualification_code || q.Qualifications || q.Nom_du_programme || '') : '';
+      const client = (parId('Entreprises', ref1(x.Denomination)) || {}).Denomination || '—';
+      for (const id of new Set([ref1(x.Examinateur_1), ref1(x.Examinateur_2)])) if (nomDe.has(id))
+        S.exams.push({ ev: id, nom: nomDe.get(id), mois: d.slice(0, 7), d, type, client, cible, prog });
+    }
+  };
+  add(S.D.Examens_ecrits, 'Écrit'); add(S.D.Examens_oraux, 'Oral');
+
+  const mois = [...new Set([...S.jours, ...S.exams].map(x => x.mois))].sort().reverse();
+  const cur = $('fMois').value || mois[0] || '';
+  $('fMois').innerHTML = mois.map(m => `<option value="${m}" ${m === cur ? 'selected' : ''}>${esc(moisLib(m))}</option>`).join('');
+  const sel = $('fEv').value;
+  $('fEv').innerHTML = '<option value="">tous</option>' + S.gens.map(g =>
+    `<option value="${g.id}" ${String(g.id) === sel ? 'selected' : ''}>${esc(g.nom)}</option>`).join('');
+  const progs = [...new Set([...S.jours, ...S.exams].map(x => x.prog).filter(Boolean))].sort();
+  const sp = $('fProg').value;
+  $('fProg').innerHTML = '<option value="">tous</option>' + progs.map(p =>
+    `<option ${p === sp ? 'selected' : ''}>${esc(p)}</option>`).join('');
+}
+
+function rendre() {
+  const mois = $('fMois').value, ev = $('fEv').value, prog = $('fProg').value, q = $('fQ').value.trim().toLowerCase();
+  const ok = x => x.mois === mois && (!ev || String(x.ev) === ev) && (!prog || x.prog === prog)
+                  && (!q || x.client.toLowerCase().includes(q));
+  const J = S.jours.filter(ok), X = S.exams.filter(ok);
+  const noms = [...new Set([...J, ...X].map(x => x.nom))].sort((a, b) => a.localeCompare(b, 'fr'));
+  if (!noms.length) { $('zone').innerHTML = '<div class="bloc">Aucune production sur ce périmètre.</div>'; return; }
+
+  let tot = { j: 0, ev: 0, ec: 0, or: 0, tem: 0 };
+  const synth = noms.map(n => {
+    const j = J.filter(x => x.nom === n), x = X.filter(y => y.nom === n);
+    const r = { n, j: j.reduce((s, l) => s + l.j, 0), ev: new Set(j.map(l => l.evalId)).size,
+                ec: x.filter(y => y.type === 'Écrit').length, or: x.filter(y => y.type === 'Oral').length,
+                tem: new Set(j.filter(l => l.temoin).map(l => l.evalId)).size };
+    for (const k of Object.keys(tot)) tot[k] += r[k];
+    return r;
+  });
+  let h = `<div class="bloc"><h4>Synthèse — ${esc(moisLib(mois))}</h4><table>
+    <thead><tr><th>Évaluateur</th><th class="n">Jours réalisés</th><th class="n">Évaluations</th>
+    <th class="n">Écrits</th><th class="n">Oraux</th><th class="n">Prest. témoins</th></tr></thead><tbody>
+    ${synth.map(r => `<tr><td>${esc(r.n)}</td><td class="n">${nbj(r.j)}</td><td class="n">${r.ev}</td>
+      <td class="n">${r.ec}</td><td class="n">${r.or}</td><td class="n">${r.tem}</td></tr>`).join('')}
+    <tr class="tot"><td>Total</td><td class="n">${nbj(tot.j)}</td><td class="n">${tot.ev}</td>
+      <td class="n">${tot.ec}</td><td class="n">${tot.or}</td><td class="n">${tot.tem}</td></tr></tbody></table>
+    <p class="note">Jours ouvrés passés du mois, répartis depuis la durée de chaque unité d’œuvre.
+    La colonne « Évaluations » compte les missions distinctes ; un examen compte pour chacun de ses deux examinateurs.</p></div>`;
+
+  for (const n of noms) {
+    const par = new Map();
+    for (const l of J.filter(x => x.nom === n)) {
+      const o = par.get(l.evalId) || { client: l.client, prog: l.prog, j: 0, roles: new Set(), tem: false, d: l.d, f: l.d };
+      o.j += l.j; o.roles.add(l.role); o.tem = o.tem || l.temoin;
+      if (l.d < o.d) o.d = l.d; if (l.d > o.f) o.f = l.d; par.set(l.evalId, o);
+    }
+    const evs = [...par.values()].sort((a, b) => a.d.localeCompare(b.d));
+    const exs = X.filter(x => x.nom === n).sort((a, b) => a.d.localeCompare(b.d));
+    h += `<div class="bloc"><h3>${esc(n)}</h3>`;
+    if (evs.length) h += `<h4>Évaluations</h4><table><thead><tr><th>Client</th><th>Programme</th><th>Rôle</th>
+      <th>Période</th><th class="n">Jours</th></tr></thead><tbody>${evs.map(o => `<tr>
+      <td>${esc(o.client)}${o.tem ? ' <i>(prestation témoin)</i>' : ''}</td><td>${esc(o.prog)}</td><td>${[...o.roles].join('/')}</td>
+      <td>${fr(o.d)}${o.f !== o.d ? ' → ' + fr(o.f) : ''}</td><td class="n">${nbj(o.j)}</td></tr>`).join('')}</tbody></table>`;
+    if (exs.length) h += `<h4 style="margin-top:10px">Examens</h4><table><thead><tr><th>Date</th><th>Type</th>
+      <th>Client</th><th>Qualification / programme</th></tr></thead><tbody>${exs.map(x => `<tr><td>${fr(x.d)}</td>
+      <td>${x.type}</td><td>${esc(x.client)}</td><td>${esc(x.cible)}</td></tr>`).join('')}</tbody></table>`;
+    h += '</div>';
+  }
+  $('zone').innerHTML = h;
+}
+
+for (const id of ['fMois', 'fEv', 'fProg']) $(id).addEventListener('change', rendre);
+$('fQ').addEventListener('input', rendre);
+charger();
+</script>
+</body>
+</html>
