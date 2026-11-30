@@ -181,7 +181,7 @@ td.n { text-align: right; white-space: nowrap; }
 /* Une seule écriture : le statut d'une évaluation, par glisser-déposer entre colonnes.
    Tout le reste est en lecture ; fetchTable sur des tables autres que la table liée impose 'full'. */
 const TABLES = ['Evaluations', 'Entreprises', 'Programmes', 'Evaluateurs', 'Unites_d_oeuvre',
-                'Examens_ecrits', 'Examens_oraux', '_grist_Tables', '_grist_Tables_column'];
+                'Examens_ecrits', 'Examens_oraux', 'Qualifications_List', '_grist_Tables', '_grist_Tables_column'];
 const ETAPES = ['à planifier', 'Planifiée', 'En cours', 'Rédaction', 'Facturation', 'Attente ANSSI', 'Terminé'];
 const FINES = ['Planifiée', 'Rédaction', 'Facturation', 'Attente ANSSI'];
 const SITE = ['Journée de lancement', 'évaluation siège', 'évaluation prestation témoin', 'Réunion de clôture'];
@@ -455,6 +455,27 @@ function examensParMoisPour(evId) {
   return map;
 }
 
+/* Les examens ne pointent pas vers une Evaluation mais vers l'entreprise (Denomination) :
+   on affiche donc le client et la qualification (écrit) ou le programme (oral). */
+function examensDetailPour(evId) {
+  const auj = AUJ(), out = [];
+  const add = (liste, type) => {
+    for (const x of liste) {
+      if (x.Examinateur_1 !== evId && x.Examinateur_2 !== evId) continue;
+      const ds = dsDe(x.date_heure);
+      if (!ds || ds >= auj) continue;
+      const q = type === 'Écrit' ? parId('Qualifications_List', ref1(x.Qualification))
+                                 : parId('Programmes', ref1(x.Programme));
+      out.push({ d: ds, type,
+        client: (parId('Entreprises', ref1(x.Denomination)) || {}).Denomination || '—',
+        cible: q ? (q.Qualification_code || q.Qualifications || q.Nom_du_programme || '') : '' });
+    }
+  };
+  add(S.D.Examens_ecrits, 'Écrit');
+  add(S.D.Examens_oraux, 'Oral');
+  return out.sort((a, b) => b.d.localeCompare(a.d));
+}
+
 function vueCharge(ls) {
   const parMois = new Map();
   for (const l of ls) { if (!l.d) continue;
@@ -463,6 +484,7 @@ function vueCharge(ls) {
   const max = Math.max(1, ...parMois.values());
   const g = S.gens.find(x => x.tri === S.tri) || { nom: S.tri };
   const examMois = examensParMoisPour(g.id);
+  const detailExam = examensDetailPour(g.id);
   const clesExam = [...examMois.keys()].sort();
   const maxExam = Math.max(1, ...clesExam.map(k => examMois.get(k).ecrits + examMois.get(k).oraux));
   const fait = ls.filter(l => l.fait).reduce((s, l) => s + l.j, 0);
@@ -488,6 +510,10 @@ function vueCharge(ls) {
       }).join('') : '<p class="note">Aucun examen réalisé.</p>'}
       <p class="note">${clesExam.reduce((s, k) => s + examMois.get(k).ecrits, 0)} écrit(s) corrigé(s),
       ${clesExam.reduce((s, k) => s + examMois.get(k).oraux, 0)} oral(aux) évalué(s), toutes dates passées confondues.</p></div>
+    <div class="bloc" style="grid-column: span 2; max-height: 320px; overflow: auto">
+      <h4>Examens réalisés — détail par client</h4>
+      ${detailExam.length ? detailExam.map(x => `<div class="kv"><span>${fr(x.d)} · ${x.type} · ${esc(x.client)}</span>
+        <b>${esc(x.cible)}</b></div>`).join('') : '<p class="note">Aucun examen réalisé.</p>'}</div>
     <div class="bloc"><h4>Point avec ${esc(g.nom)}</h4>
       <div class="kv"><span>Missions</span><b>${missions(ls).length}</b></div>
       <div class="kv"><span>Jours réalisés</span><b>${nbj(fait)} j</b></div>
