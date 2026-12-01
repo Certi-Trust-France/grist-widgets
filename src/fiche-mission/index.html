@@ -58,10 +58,16 @@ button, input, select { font-family: inherit; }
 .jr.libre { border-style: dashed; color: var(--alerte); border-color: var(--alerte); }
 .jr.passe { opacity: .75; }
 .jr.editing { outline: 2px solid var(--bleu-clair); outline-offset: 1px; }
-.jrplus { display: inline-flex; align-items: center; gap: 4px; border: 1px dashed var(--bord2); border-radius: 5px;
-  padding: 2px 6px; color: var(--texte-doux); font-size: 10.5px; }
-.jrplus span { font-weight: 700; font-size: 12px; line-height: 1; }
-.jrplus input[type=date] { border: none; background: transparent; font-size: 10.5px; width: 92px; }
+/* Le champ date, invisible, recouvre le bouton : showPicker() est refusé dans l'iframe
+   cross-origin de Grist, on étire donc l'icône calendrier de Chrome sur toute la surface. */
+.jrplus { position: relative; display: inline-flex; flex: 0 0 auto; width: 22px; height: 22px; align-self: center; }
+.jrplus span { width: 100%; height: 100%; border-radius: 5px; background: var(--bleu); color: #fff; font-weight: 700;
+  font-size: 13px; display: flex; align-items: center; justify-content: center; }
+.jrplus:hover span { background: var(--bleu-clair); }
+.jrplus input[type=date] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: none;
+  opacity: 0; cursor: pointer; }
+.jrplus input[type=date]::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto;
+  margin: 0; padding: 0; cursor: pointer; }
 .affpop { margin-top: 7px; padding: 6px 7px; border: 1px dashed var(--bord2); border-radius: 6px; background: var(--fond); }
 .jalrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; align-items: center; }
 .jalchip { --c: var(--bord2); border: 1px solid var(--c); background: #fff; color: var(--texte); font-size: 10.5px;
