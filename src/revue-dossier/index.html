@@ -260,12 +260,15 @@ const JALONS = [
 ];
 const BLOCS_TYPE = { Initiale: 'Initiale', Surveillance: 'Surveillance', Renouvellement: 'Renouvellement' };
 const ETATS = { fait: 'fait', encours: 'en cours', avenir: 'à venir', arret: 'arrêté' };
-const PL_VALIDEES = new Set(['En cours', 'Envoyée', 'Signée']);
+const PL_VALIDEES = new Set(['En cours', 'Envoyée', 'Signée', 'Facturée']);
+// Une proposition facturée a forcément été signée
+const PL_SIGNEES = new Set(['Signée', 'Facturée']);
 // Décisions qui donnent lieu à un certificat (LIS-12) actif pour le prestataire
 const FAVORABLES = new Set(['Certification/qualification initiale immédiate', 'Maintien de la qualification',
   'Renouvellement de la qualification', 'Rétablissement de la qualification']);
 const NIVEAU_LIS = { substantiel: 'Substantiel', 'élevé': 'Elevé', 'eleve': 'Elevé' };
-const nomPL = p => p.Libelle_PL || `Brouillon non numéroté${p.Date_modification ? ' du ' + new Intl.DateTimeFormat('fr-FR').format(new Date(p.Date_modification * 1000)) : ''}`;
+// Propositions historiques (Excel, Grist) : pas de libellé PL, on affiche le n° de commande
+const nomPL = p => p.Libelle_PL || p.N_commande || `Brouillon non numéroté${p.Date_modification ? ' du ' + new Intl.DateTimeFormat('fr-FR').format(new Date(p.Date_modification * 1000)) : ''}`;
 
 let docUrl = '';
 let revId = 0;
@@ -352,8 +355,14 @@ function build(t) {
   const cert = lisRows.find(l => l.id === rev.Certificat) ?? null;
   const entId = tem?.Entreprise || evRev?.Entreprise || cert?.Denomination || 0;
 
-  const pls = t.PL && tem ? rowsOf(t.PL).filter(p => p.TEM_404 === tem.id) : [];
   const chById = t.CH ? new Map(rowsOf(t.CH).map(r => [r.id, r])) : new Map();
+  let pls = t.PL && tem ? rowsOf(t.PL).filter(p => p.TEM_404 === tem.id) : [];
+  // Dossiers antérieurs à l'outil (pas de TEM-404) : on remonte évaluation → mission (CH)
+  // → proposition commerciale (PL) par Evaluations.PO puis Propositions_prestation.Proposition_commerciale.
+  if (!pls.length && t.PL && evRev?.PO) {
+    const plId = chById.get(evRev.PO)?.Proposition_commerciale;
+    if (plId) pls = rowsOf(t.PL).filter(p => p.id === plId);
+  }
   const chs = pls.filter(p => p.Statut !== 'Annulée')
     .flatMap(p => ids(p.Prestations).map(id => chById.get(id)).filter(Boolean))
     .filter(c => c.Statut !== 'Annulée');
@@ -438,7 +447,7 @@ const pointsDe = j => D.refs.filter(p => p.jalon === j && !p.titre);
 
 function etatJalons() {
   const r = D.rev;
-  const plSignee = D.pls.some(p => p.Statut === 'Signée');
+  const plSignee = D.pls.some(p => PL_SIGNEES.has(p.Statut));
   // Proposition validée dans le TEM-400 (statut En cours, Envoyée ou Signée) : la recevabilité est acquise
   const plValidee = D.pls.some(p => PL_VALIDEES.has(p.Statut));
   const out = {};
@@ -831,13 +840,14 @@ function panneau(j) {
     const retenu = D.pls.find(p => PL_VALIDEES.has(p.Statut));
     const pls = D.pls.length
       ? `<table class="liste">${D.pls.map(p => `<tr><td><b>${esc(nomPL(p))}</b>${p.id === retenu?.id ? ' <span class="badge-liv">✔ devis retenu</span>' : ''}</td><td>${fmtE(p.Montant_HT)}${PL_VALIDEES.has(p.Statut) ? '' : ' <span class="info">(indicatif)</span>'}</td>
-          <td><span class="pastille ${p.Statut === 'Signée' ? 'fait' : p.Statut === 'Annulée' ? 'arret' : PL_VALIDEES.has(p.Statut) ? 'encours' : 'avenir'}">${esc(p.Statut || '?')}</span></td>
+          <td><span class="pastille ${PL_SIGNEES.has(p.Statut) ? 'fait' : p.Statut === 'Annulée' ? 'arret' : PL_VALIDEES.has(p.Statut) ? 'encours' : 'avenir'}">${esc(p.Statut || '?')}</span></td>
           <td class="info">${p.Date_creation ? 'créée le ' + fmtD(p.Date_creation) : ''}</td>
           <td>${p.Statut === 'Brouillon' ? `<button class="btn sec2" data-act="valider-devis" data-pl="${p.id}">Valider le devis</button>` : ''}
-            ${PL_VALIDEES.has(p.Statut) && p.Statut !== 'Signée' ? `<button class="btn sec2" data-act="signer-devis" data-pl="${p.id}">✔ Marquer signée</button>` : ''}</td></tr>`).join('')}</table>`
+            ${PL_VALIDEES.has(p.Statut) && !PL_SIGNEES.has(p.Statut) ? `<button class="btn sec2" data-act="signer-devis" data-pl="${p.id}">✔ Marquer signée</button>` : ''}</td></tr>`).join('')}</table>`
       : '<div class="info">Aucune proposition enregistrée par le TEM-400 pour cette demande.</div>';
-    const etatPL = D.pls.some(p => p.Statut === 'Signée') ? '✔ Proposition signée.'
+    const etatPL = D.pls.some(p => PL_SIGNEES.has(p.Statut)) ? '✔ Proposition signée.'
       : retenu ? `✔ Devis validé : ${nomPL(retenu)} (${fmtE(retenu.Montant_HT)}) — en attente de signature.`
+      : D.pls.length && !D.tem ? 'Proposition historique (antérieure au TEM-400).'
       : D.pls.length ? 'Brouillon en cours dans le TEM-400 : la proposition n’est pas encore validée.' : '';
     return `<div class="livrable"><h3>📄 Proposition commerciale (TEM-400)</h3>
       <div class="ligne"><label class="lbl">Décision d'offre</label>${tog('rev-choix', r.Decision_offre, ['OUI', 'NON'], 'data-col="Decision_offre" data-date="Offre_date"', true)}
