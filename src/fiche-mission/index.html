@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fiche mission</title>
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<style>
+/* Fiche mission d'UNE évaluation, quel que soit son statut (à planifier, en cours, terminée…).
+   Reprise fidèle de l'onglet « 2 · Fiche mission » de src/planning-missions (même table
+   Unites_d_oeuvre, mêmes jalons, mêmes règles) : à garder synchronisé avec planning-missions,
+   revue-dossier et planning. */
+:root {
+  --bleu: #1e3a8a; --bleu-clair: #2563eb;
+  --fond: #eef2f7; --surface: #fff; --surface-2: #e2e8f0; --bord: #cbd5e1; --bord2: #94a3b8;
+  --texte: #1e293b; --texte-doux: #64748b; --texte-pale: #94a3b8;
+  --alerte: #b91c1c; --alerte-fond: #fef2f2; --ok: #15803d; --ok-fond: #f0fdf4; --attente: #b45309;
+  --ombre: 0 1px 2px rgba(15,23,42,.10);
+}
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; padding: 10px 12px 40px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 13px;
+       color: var(--texte); background: var(--fond); font-variant-numeric: tabular-nums; }
+button, input, select { font-family: inherit; }
+.vide { padding: 40px 0; text-align: center; color: var(--texte-doux); font-style: italic; }
+.aide { font-size: 10.5px; color: var(--texte-doux); line-height: 1.45; margin: 0 0 7px; }
+
+.bandeau { background: var(--bleu); color: #fff; padding: 7px 12px; border-radius: 6px; display: flex; align-items: center;
+  gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.bandeau b { font-size: 13.5px; }
+.bandeau .sous { opacity: .8; font-size: 12px; }
+.pousse { flex: 1 1 auto; }
+.chip { background: rgba(255,255,255,.16); border-radius: 10px; padding: 1px 9px; font-size: 11px; white-space: nowrap; }
+.chip.ko { background: #b91c1c; } .chip.ok { background: #15803d; } .chip.att { background: #b45309; }
+.btn-maj { border: none; background: rgba(255,255,255,.16); color: #fff; border-radius: 5px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
+.btn-maj:hover { background: rgba(255,255,255,.3); }
+.clos { background: var(--ok-fond); border: 1px solid var(--ok); color: var(--ok); border-radius: 6px; padding: 5px 10px;
+  font-size: 11.5px; margin-bottom: 8px; }
+
+.fiche { background: var(--surface); border-radius: 8px; box-shadow: var(--ombre); padding: 8px 12px; margin-bottom: 9px; }
+.jmligne { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 5px 0; border-bottom: 1px solid var(--surface-2); }
+.jmligne:last-child { border-bottom: none; }
+.jmlabel { flex: 0 0 90px; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+.jmhide { border: none; background: transparent; color: var(--texte-pale); font-size: 11px; cursor: pointer; padding: 0; }
+.jmhide:hover { color: var(--alerte); }
+.jmchips { flex: 1 1 200px; display: flex; flex-wrap: wrap; gap: 4px; }
+.jmchip { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2); border-left: 3px solid var(--bord2);
+  border-radius: 4px; padding: 1px 6px; font-size: 10.5px; }
+.jmx { border: none; background: transparent; color: var(--texte-doux); font-size: 11px; cursor: pointer; padding: 0 1px; line-height: 1; }
+.jmx:hover { color: var(--alerte); }
+.jmvide { font-size: 10.5px; color: var(--texte-pale); font-style: italic; }
+.jmajout { flex: 0 0 auto; display: flex; gap: 4px; align-items: center; }
+.jmajout select, .jmajout input[type=date] { border: 1px solid var(--bord); border-radius: 5px; padding: 2px 5px; font-size: 11px; }
+.jmajout button { border: none; background: var(--bleu); color: #fff; font-size: 11px; font-weight: 700; border-radius: 5px;
+  width: 21px; height: 21px; cursor: pointer; line-height: 1; }
+.jmajout button:hover { background: var(--bleu-clair); }
+.jmreset { border: none; background: transparent; color: var(--bleu-clair); font-size: 10.5px; cursor: pointer; padding: 4px 0 0; }
+
+.cartes { display: grid; gap: 9px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.carte { background: var(--surface); border-radius: 8px; box-shadow: var(--ombre); padding: 9px 10px; }
+.ent { display: flex; align-items: center; gap: 7px; }
+.tri { flex: 0 0 auto; width: 30px; height: 22px; border-radius: 4px; background: var(--bleu-clair); color: #fff;
+  font-weight: 700; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+.ext .tri { background: var(--texte-pale); }
+.ent .q { flex: 1 1 auto; min-width: 0; }
+.ent .q b { display: block; font-size: 12.5px; line-height: 1.2; }
+.ent .q small { font-size: 10px; color: var(--texte-doux); }
+.ent .j { font-size: 11px; color: var(--texte-doux); white-space: nowrap; }
+.btn-retirer { border: none; background: transparent; color: var(--texte-pale); font-size: 14px; font-weight: 700; cursor: pointer; padding: 2px 3px; }
+.btn-retirer:hover { color: var(--alerte); }
+.roles { display: flex; gap: 3px; margin-top: 7px; }
+.roles button { flex: 1 1 auto; border: 1px solid var(--bord); background: #fff; color: var(--texte-doux); border-radius: 4px;
+  padding: 3px 0; font-size: 11px; font-weight: 600; cursor: pointer; }
+.roles button.on { background: var(--bleu); border-color: var(--bleu); color: #fff; }
+.jours { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.jr { border: 1px solid var(--bord); border-radius: 5px; padding: 2px 6px; font-size: 10.5px; cursor: pointer; background: #fff; text-align: left; }
+.jr small { display: block; font-size: 9px; opacity: .8; }
+.jr.pose { color: #fff; border-color: transparent; }
+.jr.libre { border-style: dashed; color: var(--alerte); border-color: var(--alerte); }
+.jr.passe { opacity: .75; }
+.jr.editing { outline: 2px solid var(--bleu-clair); outline-offset: 1px; }
+.jrplus { display: inline-flex; align-items: center; gap: 4px; border: 1px dashed var(--bord2); border-radius: 5px;
+  padding: 2px 6px; color: var(--texte-doux); font-size: 10.5px; }
+.jrplus span { font-weight: 700; font-size: 12px; line-height: 1; }
+.jrplus input[type=date] { border: none; background: transparent; font-size: 10.5px; width: 92px; }
+.affpop { margin-top: 7px; padding: 6px 7px; border: 1px dashed var(--bord2); border-radius: 6px; background: var(--fond); }
+.jalrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; align-items: center; }
+.jalchip { --c: var(--bord2); border: 1px solid var(--c); background: #fff; color: var(--texte); font-size: 10.5px;
+  border-radius: 9px; padding: 1px 7px; font-weight: 600; cursor: pointer; }
+.jalchip.on { background: var(--c); border-color: var(--c); color: #fff; }
+.jalchip.clr { color: var(--texte-doux); font-weight: 400; border-style: dashed; }
+.diviser { margin: 5px 0 0; }
+.diviser small { margin-left: 5px; }
+.carte.plus { border: 1px dashed var(--bord2); box-shadow: none; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.ajoutEval { display: flex; gap: 5px; flex-wrap: wrap; }
+.ajoutEval select, .ajoutEval input[type=date] { border: 1px solid var(--bord); border-radius: 5px; padding: 3px 5px; font-size: 11.5px; }
+.btn-ajouter { border: none; background: var(--bleu); color: #fff; font-size: 11.5px; font-weight: 600; border-radius: 5px; padding: 3px 10px; cursor: pointer; }
+.btn-ajouter:hover { background: var(--bleu-clair); }
+
+.statut { position: fixed; left: 0; right: 0; bottom: 0; padding: 5px 12px; font-size: 11.5px; background: #fff;
+  border-top: 1px solid var(--bord); color: var(--texte-doux); min-height: 26px; }
+.statut.error { color: var(--alerte); background: var(--alerte-fond); }
+.statut.ok { color: var(--ok); }
+</style>
+</head>
+<body>
+
+<div id="main"><div class="vide">Chargement…</div></div>
+<div id="statut" class="statut"></div>
+
+<script>
+const T_UO = 'Unites_d_oeuvre';
+const T_EV = 'Evaluations';
+const JALONS = [
+  { id: 'Journée de lancement', court: 'Lancement', c: '#94a3b8' },
+  { id: 'Revue documentaire', court: 'Documentaire', c: '#2563eb' },
+  { id: 'évaluation siège', court: 'Sur site', c: '#0891b2' },
+  { id: 'évaluation prestation témoin', court: 'Témoin', c: '#7c3aed' },
+  { id: 'Rédaction du rapport', court: 'Rapport', c: '#b45309' },
+  { id: 'Réunion de clôture', court: 'Clôture', c: '#64748b' },
+];
+const HORS_FORFAIT = new Set(['Journée de lancement', 'Réunion de clôture']);
+const ROLES = ['RE', 'ETA', 'ETM', 'OBS'];
+const ROLE_DEFAUT = 'ETA';
+const CLOS = new Set(['Terminé', 'Annulé']);
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const jal = id => JALONS.find(j => j.id === id) || null;
+const nbj = n => (Math.round(n * 100) / 100).toString().replace('.', ',');
+const JOURL = ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'];
+const frc = ds => JOURL[new Date(ds + 'T00:00:00Z').getUTCDay()] + ' ' + ds.slice(8, 10) + '/' + ds.slice(5, 7);
+const dsDe = sec => (typeof sec === 'number' && sec) ? new Date(sec * 1000).toISOString().slice(0, 10) : null;
+const secDe = ds => Date.UTC(+ds.slice(0, 4), +ds.slice(5, 7) - 1, +ds.slice(8, 10)) / 1000;
+const AUJ = new Date().toISOString().slice(0, 10);
+const ref1 = v => (typeof v === 'number' ? v : 0);
+const refs = v => Array.isArray(v) ? (v[0] === 'L' ? v.slice(1) : v).filter(x => typeof x === 'number' && x > 0) : [];
+const rows = t => t.id.map((id, i) => Object.fromEntries(Object.keys(t).map(k => [k, t[k][i]])));
+
+function ferie(ds) {
+  const y = +ds.slice(0, 4);
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const paques = Date.UTC(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1);
+  const p = n => new Date(paques + n * 86400000).toISOString().slice(0, 10);
+  return [`${y}-01-01`, p(1), `${y}-05-01`, `${y}-05-08`, p(39), p(50), `${y}-07-14`, `${y}-08-15`, `${y}-11-01`, `${y}-11-11`, `${y}-12-25`].includes(ds);
+}
+const ouvre = ds => ![0, 6].includes(new Date(ds + 'T00:00:00Z').getUTCDay()) && !ferie(ds);
+// RE est une Ref simple, ETA/ETM/OBS des RefList : on écrit toujours les 4 champs pour qu'une
+// seule case porte la personne (même format que planning-missions).
+const champsRole = (role, evr) => ({ RE: role === 'RE' ? evr : null, ETA: role === 'ETA' ? ['L', evr] : ['L'],
+  ETM: role === 'ETM' ? ['L', evr] : ['L'], OBS: role === 'OBS' ? ['L', evr] : ['L'] });
+
+const S = { evId: 0, D: null, editAff: null, masques: new Set(), tableId: null };
+let reqId = 0;
+
+grist.ready({ requiredAccess: 'full' });
+
+// La section peut être liée à Evaluations (rec.id = l'évaluation) ou à une table qui porte une
+// colonne Evaluation (Unites_d_oeuvre, Previsions_missions…).
+grist.onRecord(async rec => {
+  if (S.tableId === null) {
+    try { S.tableId = await grist.selectedTable.getTableId(); } catch { S.tableId = ''; }
+  }
+  const evId = !rec?.id ? 0 : (S.tableId === T_EV ? rec.id : (ref1(rec.Evaluation) || (S.tableId ? 0 : rec.id)));
+  if (evId !== S.evId) { S.editAff = null; S.masques = new Set(); }
+  S.evId = evId;
+  await recharger();
+});
+grist.onRecords(() => {});
+
+async function recharger() {
+  const my = ++reqId;
+  try {
+    const noms = [T_EV, T_UO, 'Evaluateurs', 'Entreprises', 'Programmes'];
+    const res = await Promise.all(noms.map(n => grist.docApi.fetchTable(n).then(rows).catch(() => [])));
+    if (my !== reqId) return;
+    const [evs, uos, evrs, ents, progs] = res;
+    S.D = construire(evs, uos, evrs, ents, progs);
+    rendre();
+  } catch (e) {
+    statut('Lecture impossible : ' + (e.message || e), 'error');
+  }
+}
+
+function construire(evs, uos, evrs, ents, progs) {
+  const triDe0 = e => (e.Evaluateur_Trigramme || '').trim()
+    || `${e.Evaluateur_Prenom || ''}${e.Evaluateur_Nom || ''}`.trim().slice(0, 3).toUpperCase() || ('#' + e.id);
+  const evaluateurs = evrs.filter(e => e.Evaluateur_Nom || e.Evaluateur_Prenom || e.Evaluateur_Trigramme)
+    .map(e => ({ id: e.id, tri: triDe0(e), nom: `${e.Evaluateur_Prenom || ''} ${e.Evaluateur_Nom || ''}`.trim() || triDe0(e),
+                 emp: e.Employeur || '', ct: /certi.?trust/i.test(e.Employeur || '') }))
+    .sort((a, b) => (b.ct - a.ct) || a.tri.localeCompare(b.tri, 'fr'));
+  const ev = evs.find(e => e.id === S.evId) || null;
+  const ent = ev && ents.find(x => x.id === ref1(ev.Entreprise)) || {};
+  const prog = ev && progs.find(x => x.id === ref1(ev.Programme)) || {};
+  const typeNoms = ev && Array.isArray(ev.Type_d_evaluation) ? ev.Type_d_evaluation.filter(x => typeof x === 'string' && x !== 'L') : [];
+
+  // Une ligne Unites_d_oeuvre peut porter plusieurs personnes : un bloc par personne, « verrouillé »
+  // (partage/fusion/suppression interdits) s'il y en a plusieurs — même règle que planning-missions.
+  const blocs = [];
+  for (const u of uos) {
+    if (ref1(u.Evaluation) !== S.evId || !S.evId) continue;
+    const personnes = [];
+    if (ref1(u.RE)) personnes.push([u.RE, 'RE']);
+    refs(u.ETA).forEach(id => personnes.push([id, 'ETA']));
+    refs(u.ETM).forEach(id => personnes.push([id, 'ETM']));
+    refs(u.OBS).forEach(id => personnes.push([id, 'OBS']));
+    const verrouille = personnes.length !== 1;
+    for (const [evr, role] of personnes) {
+      blocs.push({ id: u.id, evr, tri: (evaluateurs.find(e => e.id === evr) || {}).tri || '?',
+        d: dsDe(u.date_debut_incluse) || AUJ, p: Number(u.Jours) || 1, jal: u.Unite_d_oeuvre || null, fonction: role, verrouille });
+    }
+  }
+  blocs.sort((a, b) => a.d.localeCompare(b.d));
+  const nbUo = new Set(blocs.map(b => b.id)).size;
+  return { ev, ent, prog, typeNoms, evaluateurs, blocs, nbUo };
+}
+
+function rendre() {
+  const D = S.D;
+  if (!S.evId) { $('main').innerHTML = '<div class="vide">Sélectionnez une évaluation pour afficher sa fiche mission.</div>'; return; }
+  if (!D?.ev) { $('main').innerHTML = `<div class="vide">Évaluation #${S.evId} introuvable dans la table ${T_EV}.</div>`; return; }
+  const E = D.ev;
+  const vendus = Number(E.JH_vendus) || 0;
+  const uoVus = new Set();
+  const bloques = D.blocs.filter(b => b.fonction !== 'OBS' && !HORS_FORFAIT.has(b.jal) && !uoVus.has(b.id) && uoVus.add(b.id))
+    .reduce((s, b) => s + b.p, 0);
+  const ecart = Math.round((bloques - vendus) * 100);
+  const gens = [...new Set(D.blocs.map(b => b.tri))].map(t => D.evaluateurs.find(e => e.tri === t)).filter(Boolean)
+    .sort((a, b) => (b.ct - a.ct) || a.tri.localeCompare(b.tri, 'fr'));
+  const clos = CLOS.has(E.Statut) || E.Terminee === true;
+
+  const cartes = gens.map(g => {
+    const mes = D.blocs.filter(b => b.tri === g.tri);
+    const total = mes.reduce((s, b) => s + b.p, 0);
+    const role = (mes.find(b => b.fonction) || {}).fonction || '';
+    const eb = mes.find(b => b.id === S.editAff);
+    return `<div class="carte ${g.ct ? '' : 'ext'}">
+      <div class="ent"><span class="tri">${esc(g.tri)}</span>
+        <span class="q"><b>${esc(g.nom)}</b><small>${esc(g.ct ? 'Certi-Trust' : g.emp)}</small></span>
+        <span class="j">${nbj(total)} j bloqués</span>
+        <button class="btn-retirer" data-act="retirer" data-tri="${esc(g.tri)}" title="Retirer ${esc(g.nom)} de cette mission">✕</button></div>
+      <div class="roles">${ROLES.map(r => `<button class="${role === r ? 'on' : ''}" data-act="role" data-tri="${esc(g.tri)}" data-role="${r}">${r}</button>`).join('')}</div>
+      <div class="jours">${mes.map(b => { const bj = jal(b.jal);
+        return `<button class="jr ${bj ? 'pose' : 'libre'} ${b.d < AUJ ? 'passe' : ''} ${b.id === S.editAff ? 'editing' : ''}" data-act="aff" data-bloc="${b.id}"
+          style="${bj ? 'background:' + bj.c : ''}"
+          title="${b.verrouille ? '🔒 UO partagée avec d’autres personnes — le jalon reste modifiable, pas le partage/fusion' : (bj ? esc(bj.id) : 'aucun jalon')}">
+          ${b.verrouille ? '🔒 ' : ''}${frc(b.d)}${b.p < 1 ? ' ½' : ''}<small>${bj ? esc(bj.court) : 'à définir'}</small></button>`;
+      }).join('') || '<span class="aide">Aucun jour bloqué pour cette personne.</span>'}
+      <label class="jrplus" title="Ajouter un jour bloqué pour ${esc(g.nom)} à une date au choix">
+        <span>+</span><input type="date" data-act="plus" data-tri="${esc(g.tri)}"></label></div>
+      ${eb ? `<div class="affpop">
+        <span class="aide">Jalon pour ${frc(eb.d)}${eb.p < 1 ? ' ½' : ''} :
+          ${!eb.verrouille ? `<button class="jalchip" style="--c:var(--alerte);margin-left:6px" data-act="supprimer" data-bloc="${eb.id}">🗑 supprimer ce jour</button>` : ''}</span>
+        ${eb.verrouille ? `<p class="aide diviser">🔒 UO partagée avec d’autres personnes (créée ailleurs) : le jalon se change ici,
+            mais partage/fusion en 2 × ½ j reste réservé aux UO à une seule personne.</p>` : (() => {
+          const soeur = mes.find(z => z.id !== eb.id && z.d === eb.d);
+          if (eb.p === 1 && !soeur) return `<p class="aide diviser"><button class="jalchip" data-act="diviser" data-bloc="${eb.id}">partager la journée en 2 × ½ j</button>
+            <small>utile si lancement ou clôture tombe le même jour qu’un autre jalon</small></p>`;
+          if (soeur) return `<p class="aide diviser"><button class="jalchip" data-act="fusionner" data-bloc="${eb.id}">fusionner les deux ½ journées en 1 jour</button></p>`;
+          return '';
+        })()}
+        <div class="jalrow">${JALONS.map(j => `<button class="jalchip ${eb.jal === j.id ? 'on' : ''}" style="--c:${j.c}"
+            data-act="setjal" data-bloc="${eb.id}" data-jal="${esc(j.id)}">${esc(j.court)}</button>`).join('')}
+          <button class="jalchip clr" data-act="setjal" data-bloc="${eb.id}" data-jal="">aucun</button></div>
+      </div>` : ''}
+    </div>`;
+  }).join('');
+
+  const disponibles = D.evaluateurs.filter(e => !gens.some(g => g.tri === e.tri));
+  const optsEval = list => list.map(e => `<option value="${e.id}">${esc(e.tri)} — ${esc(e.nom)}</option>`).join('');
+  const carteAjout = `<div class="carte plus">
+    <div class="ent"><span class="q"><b>+ Ajouter un évaluateur</b></span></div>
+    <div class="ajoutEval">
+      <select data-nouvel-eval><option value="">évaluateur…</option>${optsEval(disponibles)}</select>
+      <input type="date" data-nouvelle-date>
+      <button class="btn-ajouter" data-act="ajouter-eval">Ajouter</button>
+    </div></div>`;
+
+  const lignesJalons = JALONS.filter(j => D.blocs.some(b => b.jal === j.id) || !S.masques.has(j.id)).map(j => {
+    const mes = D.blocs.filter(b => b.jal === j.id);
+    const chips = mes.map(b => `<span class="jmchip" style="border-left-color:${j.c}">
+        ${b.verrouille ? '🔒 ' : ''}${esc(b.tri)} · ${frc(b.d)}${b.p < 1 ? ' ½' : ''}
+        ${b.verrouille ? '' : `<button class="jmx" data-act="supprimer" data-bloc="${b.id}" title="Supprimer ce jour">✕</button>`}</span>`).join('')
+      || '<span class="jmvide">aucun jour</span>';
+    return `<div class="jmligne">
+      <span class="jmlabel">${esc(j.court)}${!mes.length
+        ? `<button class="jmhide" data-act="masquer" data-jal="${esc(j.id)}" title="Masquer ce jalon pour cette mission">✕</button>` : ''}</span>
+      <span class="jmchips">${chips}</span>
+      <span class="jmajout">
+        <select data-jm-eval><option value="">évaluateur…</option>${optsEval(D.evaluateurs)}</select>
+        <input type="date" data-jm-date>
+        <button data-act="jm-ajouter" data-jal="${esc(j.id)}" title="Ajouter un jour pour ce jalon">+</button>
+      </span></div>`;
+  }).join('');
+
+  const sous = [D.prog.Nom_du_programme, D.typeNoms.join(', '), E.Libelle].filter(Boolean).join(' · ');
+  $('main').innerHTML = `
+    <div class="bandeau"><b>${esc(D.ent.code ? D.ent.code + ' — ' : '')}${esc(D.ent.Denomination || 'Entreprise ?')}</b>
+      <span class="sous">— fiche mission${sous ? ' · ' + esc(sous) : ''}</span>
+      <span class="pousse"></span>
+      ${E.Statut ? `<span class="chip">${esc(E.Statut)}</span>` : ''}
+      <span class="chip ${!vendus ? '' : ecart > 0 ? 'ko' : ecart < 0 ? 'att' : 'ok'}"
+        title="Jours bloqués comptés (hors observateur, lancement et clôture) face aux jours vendus">${nbj(bloques)} j bloqués / ${vendus ? nbj(vendus) : '?'} vendus</span>
+      <button class="btn-maj" data-act="recharger" title="Relire les données">↻</button></div>
+    ${clos ? `<div class="clos">Évaluation « ${esc(E.Statut || 'terminée')} » : la fiche reste modifiable pour corriger l’historique
+      (les jours ajoutés ou supprimés ici modifient réellement Unites_d_oeuvre).</div>` : ''}
+    <div class="fiche">${lignesJalons}
+      ${S.masques.size ? `<button class="jmreset" data-act="reafficher">↺ réafficher les ${S.masques.size} jalon(s) masqué(s)</button>` : ''}</div>
+    ${!gens.length ? `<p class="aide">Aucun jour n’est encore bloqué pour cette évaluation : ajoute un premier évaluateur ci-dessous.</p>` : ''}
+    <div class="cartes">${cartes}${carteAjout}</div>
+    <p class="aide" style="margin-top:10px">En haut, une ligne par jalon (tous évaluateurs confondus) : évaluateur + date puis « + »
+      pour ajouter un jour sur ce jalon ; « ✕ » sur une puce supprime ce jour. Dans chaque carte, un clic sur un jour ouvre le
+      choix de son jalon ; le « + » ajoute un jour plein ; la fonction (RE/ETA/ETM/OBS) vaut pour toute la mission.
+      Les dates passées sont acceptées : utile pour reprendre une évaluation déjà réalisée.</p>`;
+}
+
+// Statut « à planifier » ↔ « En cours » selon qu'il reste des jours bloqués (même règle que
+// planning-missions), dans le même lot d'actions pour un seul Ctrl+Z. Un statut Terminé/Annulé
+// n'est jamais touché.
+async function ecrire(actions, msg, retires = []) {
+  const E = S.D.ev;
+  const restants = new Set(S.D.blocs.map(b => b.id));
+  retires.forEach(id => restants.delete(id));
+  const ajout = actions.some(a => a[0] === 'AddRecord' && a[1] === T_UO);
+  if ((ajout || restants.size) && E.Statut === 'à planifier') actions.push(['UpdateRecord', T_EV, E.id, { Statut: 'En cours' }]);
+  else if (!ajout && !restants.size && E.Statut === 'En cours') actions.push(['UpdateRecord', T_EV, E.id, { Statut: 'à planifier' }]);
+  try {
+    await grist.docApi.applyUserActions(actions);
+    statut(msg, 'ok');
+  } catch (e) {
+    statut('Erreur d’écriture : ' + (e.message || e), 'error');
+  }
+  await recharger();
+}
+
+function ajouterJour(evr, ds, role, jalonId = null) {
+  const g = S.D.evaluateurs.find(e => e.id === evr);
+  if (!g || !ds) return statut('Choisir un évaluateur et une date.', 'error');
+  if (!ouvre(ds)) return statut('Jour non travaillé (week-end ou férié).', 'error');
+  if (S.D.blocs.some(b => b.evr === evr && b.d === ds)) return statut('Un jour est déjà bloqué ce jour-là pour cette personne.', 'error');
+  const j = jal(jalonId);
+  return ecrire([['AddRecord', T_UO, null, { Evaluation: S.evId, date_debut_incluse: secDe(ds), Jours: 1,
+    Unite_d_oeuvre: jalonId, ...champsRole(role, evr) }]], `${frc(ds)} ajouté pour ${g.tri}` + (j ? ` — ${j.court}` : ''));
+}
+const roleDe = evr => (S.D.blocs.find(b => b.evr === evr && b.fonction) || {}).fonction || ROLE_DEFAUT;
+const evrDeTri = tri => S.D.evaluateurs.find(e => e.tri === tri);
+
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('button[data-act]');
+  if (!b || !S.D) return;
+  const act = b.dataset.act, blocId = +b.dataset.bloc;
+  const bloc = S.D.blocs.find(z => z.id === blocId);
+  if (act === 'recharger') return recharger();
+  if (act === 'aff') { S.editAff = S.editAff === blocId ? null : blocId; return rendre(); }
+  if (act === 'masquer') { S.masques.add(b.dataset.jal); return rendre(); }
+  if (act === 'reafficher') { S.masques.clear(); return rendre(); }
+  if (act === 'setjal' && bloc) {
+    const jid = b.dataset.jal;
+    return ecrire([['UpdateRecord', T_UO, blocId, { Unite_d_oeuvre: jid || null }]], jid ? `${frc(bloc.d)} → ${jal(jid).court}` : `${frc(bloc.d)} libéré`);
+  }
+  if (act === 'supprimer' && bloc && !bloc.verrouille) {
+    S.editAff = null;
+    return ecrire([['RemoveRecord', T_UO, blocId]], `${frc(bloc.d)} supprimé`, [blocId]);
+  }
+  if (act === 'diviser' && bloc && bloc.p === 1 && !bloc.verrouille) {
+    return ecrire([
+      ['UpdateRecord', T_UO, blocId, { Jours: 0.5 }],
+      ['AddRecord', T_UO, null, { Evaluation: S.evId, date_debut_incluse: secDe(bloc.d), Jours: 0.5, Unite_d_oeuvre: null, ...champsRole(bloc.fonction, bloc.evr) }],
+    ], `${frc(bloc.d)} partagé en 2 × ½ j`);
+  }
+  if (act === 'fusionner' && bloc && !bloc.verrouille) {
+    const soeur = S.D.blocs.find(z => z.id !== blocId && z.evr === bloc.evr && z.d === bloc.d && !z.verrouille);
+    if (!soeur) return;
+    if (bloc.jal && soeur.jal && bloc.jal !== soeur.jal) return statut('Impossible : les deux moitiés ont des jalons différents.', 'error');
+    return ecrire([
+      ['UpdateRecord', T_UO, blocId, { Jours: 1, Unite_d_oeuvre: bloc.jal || soeur.jal }],
+      ['RemoveRecord', T_UO, soeur.id],
+    ], `${frc(bloc.d)} refusionné en 1 jour`, [soeur.id]);
+  }
+  if (act === 'role') {
+    const g = evrDeTri(b.dataset.tri); if (!g) return;
+    const mes = S.D.blocs.filter(z => z.evr === g.id);
+    const actuel = (mes.find(z => z.fonction) || {}).fonction || '';
+    const nouveau = actuel === b.dataset.role ? ROLE_DEFAUT : b.dataset.role;
+    const ids = mes.filter(z => !z.verrouille).map(z => z.id);
+    if (!ids.length) return statut('Toutes les UO de cette personne sont partagées : fonction non modifiable ici.', 'error');
+    return ecrire(ids.map(id => ['UpdateRecord', T_UO, id, champsRole(nouveau, g.id)]), `Fonction de ${g.tri} → ${nouveau}`);
+  }
+  if (act === 'retirer') {
+    const g = evrDeTri(b.dataset.tri); if (!g) return;
+    const mes = S.D.blocs.filter(z => z.evr === g.id);
+    const libres = mes.filter(z => !z.verrouille), partagees = mes.filter(z => z.verrouille);
+    if (!libres.length) return statut('Rien à retirer : tous les jours de cette personne sont dans des UO partagées.', 'error');
+    if (!confirm(`Retirer ${g.nom} de cette mission ? ${libres.length} jour(s) bloqué(s) seront supprimés.`
+      + (partagees.length ? `\n${partagees.length} jour(s) en UO partagée resteront.` : ''))) return;
+    return ecrire(libres.map(z => ['RemoveRecord', T_UO, z.id]), `${g.nom} retiré de la mission`, libres.map(z => z.id));
+  }
+  if (act === 'ajouter-eval') {
+    const carte = b.closest('.carte');
+    return ajouterJour(+carte.querySelector('[data-nouvel-eval]').value, carte.querySelector('[data-nouvelle-date]').value, ROLE_DEFAUT);
+  }
+  if (act === 'jm-ajouter') {
+    const ligne = b.closest('.jmligne');
+    const evr = +ligne.querySelector('[data-jm-eval]').value;
+    return ajouterJour(evr, ligne.querySelector('[data-jm-date]').value, roleDe(evr), b.dataset.jal);
+  }
+});
+
+document.addEventListener('change', ev => {
+  const el = ev.target;
+  if (el.dataset.act !== 'plus' || !el.value || !S.D) return;
+  const ds = el.value;
+  el.value = '';
+  const g = evrDeTri(el.dataset.tri);
+  if (g) ajouterJour(g.id, ds, roleDe(g.id));
+});
+
+function statut(msg, type = '') {
+  const s = $('statut');
+  s.textContent = msg;
+  s.className = 'statut' + (type ? ' ' + type : '');
+}
+</script>
+</body>
+</html>
