@@ -64,6 +64,8 @@ let webhookUrl = '';
 let entreprise = null;   // { id, nom }
 let lignes = [];         // aperçu courant
 let idsEcrits = [], idsOraux = [];
+let programmesIds = [];  // ids des programmes (table Programmes) couverts par le devis
+let programmesNoms = {}; // id → Nom_du_programme
 
 grist.ready({ requiredAccess: 'full', onEditOptions: openConfigPanel });
 
@@ -106,12 +108,16 @@ async function rafraichir() {
   }
   document.getElementById('ent').textContent = entreprise.nom;
 
-  const [ecrits, oraux, candidats, qualifs] = await Promise.all([
+  const [ecrits, oraux, candidats, qualifs, programmes] = await Promise.all([
     grist.docApi.fetchTable('Examens_ecrits'),
     grist.docApi.fetchTable('Examens_oraux'),
     grist.docApi.fetchTable('Candidats'),
     grist.docApi.fetchTable('Qualifications_List'),
+    grist.docApi.fetchTable('Programmes'),
   ]);
+  programmesNoms = {};
+  programmes.id.forEach((pid, i) => { programmesNoms[pid] = programmes.Nom_du_programme[i]; });
+  const progs = new Set();
 
   const nomCandidat = id => {
     const i = candidats.id.indexOf(id);
@@ -128,6 +134,7 @@ async function rafraichir() {
     if (ecrits.Denomination[i] === entreprise.id
         && !ecrits.Devis_CT[i] && !ecrits.code_devis[i]) {
       idsEcrits.push(rid);
+      if (ecrits.Programme[i]) progs.add(ecrits.Programme[i]);
       lignes.push({
         nom: nomCandidat(ecrits.Candidat[i]),
         qualifications: codeQualif(ecrits.Qualification[i]) + ' (écrit)',
@@ -140,6 +147,7 @@ async function rafraichir() {
     if (oraux.Denomination[i] === entreprise.id
         && !oraux.Devis_CT[i] && !oraux.code_devis[i]) {
       idsOraux.push(rid);
+      if (oraux.Programme[i]) progs.add(oraux.Programme[i]);
       const raw = oraux.Qualifications[i];
       const qs = Array.isArray(raw) ? raw.slice(1) : []; // ["L", id, id…]
       lignes.push({
@@ -149,6 +157,8 @@ async function rafraichir() {
       });
     }
   });
+
+  programmesIds = [...progs].filter(pid => programmesNoms[pid]);
 
   if (!lignes.length) {
     recap.innerHTML = '<span class="warn">Aucun examen sans devis pour cette entreprise.</span>';
@@ -237,6 +247,32 @@ document.getElementById('btn').addEventListener('click', async () => {
 
     status.textContent = `✅ Mail envoyé — code ${code}`;
     status.className = 'ok';
+
+    // Alimentation du budget (Propositions_commerciales). Fait à part : en cas
+    // d'échec, le mail est parti et les examens sont déjà tamponnés, on avertit
+    // seulement pour que la ligne soit ajoutée à la main.
+    try {
+      const d = new Date();
+      const jour = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 1000);
+      const fields = {
+        N_commande: code,
+        Entreprise: entreprise.id,
+        Statut: 'Envoyée',
+        Origine: 'Devis examens',
+        Montant_HT: total,
+        Montant_autres: total,
+        Date_creation: jour,
+        Commentaire: `Devis examens envoyé le ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} (${lignes.length} ligne(s))`,
+      };
+      if (programmesIds.length) {
+        fields.Programmes = ['L', ...programmesIds];
+        fields.Type_proposition = ['L', ...programmesIds.map(pid => `${programmesNoms[pid]} – Examens`)];
+      }
+      await grist.docApi.applyUserActions([['AddRecord', 'Propositions_commerciales', null, fields]]);
+    } catch (e2) {
+      status.textContent += ` — ⚠️ non ajouté au budget (Propositions_commerciales) : ${e2.message}`;
+      status.className = 'warn';
+    }
     await new Promise(r => setTimeout(r, 500));  // tempo 1 s
     await rafraichir();
   } catch (e) {
