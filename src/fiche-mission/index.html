@@ -33,27 +33,7 @@ button, input, select { font-family: inherit; }
 .chip.ko { background: #b91c1c; } .chip.ok { background: #15803d; } .chip.att { background: #b45309; }
 .btn-maj { border: none; background: rgba(255,255,255,.16); color: #fff; border-radius: 5px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
 .btn-maj:hover { background: rgba(255,255,255,.3); }
-.clos { background: var(--ok-fond); border: 1px solid var(--ok); color: var(--ok); border-radius: 6px; padding: 5px 10px;
-  font-size: 11.5px; margin-bottom: 8px; }
 
-.fiche { background: var(--surface); border-radius: 8px; box-shadow: var(--ombre); padding: 8px 12px; margin-bottom: 9px; }
-.jmligne { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 5px 0; border-bottom: 1px solid var(--surface-2); }
-.jmligne:last-child { border-bottom: none; }
-.jmlabel { flex: 0 0 90px; font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 4px; }
-.jmhide { border: none; background: transparent; color: var(--texte-pale); font-size: 11px; cursor: pointer; padding: 0; }
-.jmhide:hover { color: var(--alerte); }
-.jmchips { flex: 1 1 200px; display: flex; flex-wrap: wrap; gap: 4px; }
-.jmchip { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2); border-left: 3px solid var(--bord2);
-  border-radius: 4px; padding: 1px 6px; font-size: 10.5px; }
-.jmx { border: none; background: transparent; color: var(--texte-doux); font-size: 11px; cursor: pointer; padding: 0 1px; line-height: 1; }
-.jmx:hover { color: var(--alerte); }
-.jmvide { font-size: 10.5px; color: var(--texte-pale); font-style: italic; }
-.jmajout { flex: 0 0 auto; display: flex; gap: 4px; align-items: center; }
-.jmajout select, .jmajout input[type=date] { border: 1px solid var(--bord); border-radius: 5px; padding: 2px 5px; font-size: 11px; }
-.jmajout button { border: none; background: var(--bleu); color: #fff; font-size: 11px; font-weight: 700; border-radius: 5px;
-  width: 21px; height: 21px; cursor: pointer; line-height: 1; }
-.jmajout button:hover { background: var(--bleu-clair); }
-.jmreset { border: none; background: transparent; color: var(--bleu-clair); font-size: 10.5px; cursor: pointer; padding: 4px 0 0; }
 
 .cartes { display: grid; gap: 9px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
 .carte { background: var(--surface); border-radius: 8px; box-shadow: var(--ombre); padding: 9px 10px; }
@@ -121,7 +101,6 @@ const JALONS = [
 const HORS_FORFAIT = new Set(['Journée de lancement', 'Réunion de clôture']);
 const ROLES = ['RE', 'ETA', 'ETM', 'OBS'];
 const ROLE_DEFAUT = 'ETA';
-const CLOS = new Set(['Terminé', 'Annulé']);
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -151,7 +130,7 @@ const ouvre = ds => ![0, 6].includes(new Date(ds + 'T00:00:00Z').getUTCDay()) &&
 const champsRole = (role, evr) => ({ RE: role === 'RE' ? evr : null, ETA: role === 'ETA' ? ['L', evr] : ['L'],
   ETM: role === 'ETM' ? ['L', evr] : ['L'], OBS: role === 'OBS' ? ['L', evr] : ['L'] });
 
-const S = { evId: 0, D: null, editAff: null, masques: new Set(), tableId: null };
+const S = { evId: 0, D: null, editAff: null, tableId: null };
 let reqId = 0;
 
 grist.ready({ requiredAccess: 'full' });
@@ -163,7 +142,7 @@ grist.onRecord(async rec => {
     try { S.tableId = await grist.selectedTable.getTableId(); } catch { S.tableId = ''; }
   }
   const evId = !rec?.id ? 0 : (S.tableId === T_EV ? rec.id : (ref1(rec.Evaluation) || (S.tableId ? 0 : rec.id)));
-  if (evId !== S.evId) { S.editAff = null; S.masques = new Set(); }
+  if (evId !== S.evId) S.editAff = null;
   S.evId = evId;
   await recharger();
 });
@@ -228,7 +207,6 @@ function rendre() {
   const ecart = Math.round((bloques - vendus) * 100);
   const gens = [...new Set(D.blocs.map(b => b.tri))].map(t => D.evaluateurs.find(e => e.tri === t)).filter(Boolean)
     .sort((a, b) => (b.ct - a.ct) || a.tri.localeCompare(b.tri, 'fr'));
-  const clos = CLOS.has(E.Statut) || E.Terminee === true;
 
   const cartes = gens.map(g => {
     const mes = D.blocs.filter(b => b.tri === g.tri);
@@ -277,23 +255,6 @@ function rendre() {
       <button class="btn-ajouter" data-act="ajouter-eval">Ajouter</button>
     </div></div>`;
 
-  const lignesJalons = JALONS.filter(j => D.blocs.some(b => b.jal === j.id) || !S.masques.has(j.id)).map(j => {
-    const mes = D.blocs.filter(b => b.jal === j.id);
-    const chips = mes.map(b => `<span class="jmchip" style="border-left-color:${j.c}">
-        ${b.verrouille ? '🔒 ' : ''}${esc(b.tri)} · ${frc(b.d)}${b.p < 1 ? ' ½' : ''}
-        ${b.verrouille ? '' : `<button class="jmx" data-act="supprimer" data-bloc="${b.id}" title="Supprimer ce jour">✕</button>`}</span>`).join('')
-      || '<span class="jmvide">aucun jour</span>';
-    return `<div class="jmligne">
-      <span class="jmlabel">${esc(j.court)}${!mes.length
-        ? `<button class="jmhide" data-act="masquer" data-jal="${esc(j.id)}" title="Masquer ce jalon pour cette mission">✕</button>` : ''}</span>
-      <span class="jmchips">${chips}</span>
-      <span class="jmajout">
-        <select data-jm-eval><option value="">évaluateur…</option>${optsEval(D.evaluateurs)}</select>
-        <input type="date" data-jm-date>
-        <button data-act="jm-ajouter" data-jal="${esc(j.id)}" title="Ajouter un jour pour ce jalon">+</button>
-      </span></div>`;
-  }).join('');
-
   const sous = [D.prog.Nom_du_programme, D.typeNoms.join(', '), E.Libelle].filter(Boolean).join(' · ');
   $('main').innerHTML = `
     <div class="bandeau"><b>${esc(D.ent.code ? D.ent.code + ' — ' : '')}${esc(D.ent.Denomination || 'Entreprise ?')}</b>
@@ -303,16 +264,11 @@ function rendre() {
       <span class="chip ${!vendus ? '' : ecart > 0 ? 'ko' : ecart < 0 ? 'att' : 'ok'}"
         title="Jours bloqués comptés (hors observateur, lancement et clôture) face aux jours vendus">${nbj(bloques)} j bloqués / ${vendus ? nbj(vendus) : '?'} vendus</span>
       <button class="btn-maj" data-act="recharger" title="Relire les données">↻</button></div>
-    ${clos ? `<div class="clos">Évaluation « ${esc(E.Statut || 'terminée')} » : la fiche reste modifiable pour corriger l’historique
-      (les jours ajoutés ou supprimés ici modifient réellement Unites_d_oeuvre).</div>` : ''}
-    <div class="fiche">${lignesJalons}
-      ${S.masques.size ? `<button class="jmreset" data-act="reafficher">↺ réafficher les ${S.masques.size} jalon(s) masqué(s)</button>` : ''}</div>
     ${!gens.length ? `<p class="aide">Aucun jour n’est encore bloqué pour cette évaluation : ajoute un premier évaluateur ci-dessous.</p>` : ''}
     <div class="cartes">${cartes}${carteAjout}</div>
-    <p class="aide" style="margin-top:10px">En haut, une ligne par jalon (tous évaluateurs confondus) : évaluateur + date puis « + »
-      pour ajouter un jour sur ce jalon ; « ✕ » sur une puce supprime ce jour. Dans chaque carte, un clic sur un jour ouvre le
-      choix de son jalon ; le « + » ajoute un jour plein ; la fonction (RE/ETA/ETM/OBS) vaut pour toute la mission.
-      Les dates passées sont acceptées : utile pour reprendre une évaluation déjà réalisée.</p>`;
+    <p class="aide" style="margin-top:10px">Un clic sur un jour ouvre le choix de son jalon ; le « + » d’une carte ajoute
+      un jour plein ; la fonction (RE/ETA/ETM/OBS) vaut pour toute la mission. Les dates passées sont acceptées : utile pour
+      reprendre une évaluation déjà réalisée ou terminée.</p>`;
 }
 
 // Statut « à planifier » ↔ « En cours » selon qu'il reste des jours bloqués (même règle que
@@ -353,8 +309,6 @@ document.addEventListener('click', async ev => {
   const bloc = S.D.blocs.find(z => z.id === blocId);
   if (act === 'recharger') return recharger();
   if (act === 'aff') { S.editAff = S.editAff === blocId ? null : blocId; return rendre(); }
-  if (act === 'masquer') { S.masques.add(b.dataset.jal); return rendre(); }
-  if (act === 'reafficher') { S.masques.clear(); return rendre(); }
   if (act === 'setjal' && bloc) {
     const jid = b.dataset.jal;
     return ecrire([['UpdateRecord', T_UO, blocId, { Unite_d_oeuvre: jid || null }]], jid ? `${frc(bloc.d)} → ${jal(jid).court}` : `${frc(bloc.d)} libéré`);
@@ -399,11 +353,6 @@ document.addEventListener('click', async ev => {
   if (act === 'ajouter-eval') {
     const carte = b.closest('.carte');
     return ajouterJour(+carte.querySelector('[data-nouvel-eval]').value, carte.querySelector('[data-nouvelle-date]').value, ROLE_DEFAUT);
-  }
-  if (act === 'jm-ajouter') {
-    const ligne = b.closest('.jmligne');
-    const evr = +ligne.querySelector('[data-jm-eval]').value;
-    return ajouterJour(evr, ligne.querySelector('[data-jm-date]').value, roleDe(evr), b.dataset.jal);
   }
 });
 
