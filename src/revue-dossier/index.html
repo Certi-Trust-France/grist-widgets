@@ -574,7 +574,8 @@ function ligneBlocage(e) {
   // écart d'arrondi : orange = pas assez, vert = pile, rouge = dépasse.
   const j10 = Math.round(jours * 10), v10 = Math.round(vendus * 10);
   const etat = !vendus ? 'avenir' : j10 > v10 ? 'arret' : j10 === v10 ? 'fait' : 'encours';
-  return `<div class="info">⏱ <span class="pastille ${etat}">${j1(jours)} / ${vendus ? j1(vendus) : '?'} j vendu(s)</span> · ${esc(noms)}</div>`;
+  return `<div class="info">⏱ <span class="pastille ${etat}">${j1(jours)} / ${vendus ? j1(vendus) : '?'} j vendu(s)</span> · ${esc(noms)}</div>
+    <details class="ficheMission" data-ev="${e.id}"${fmOuvert.has(e.id) ? ' open' : ''}><summary>▸ Voir / modifier la planification (fiche mission)</summary>${ficheMission(e.id)}</details>`;
 }
 
 // Fiche mission (reprise de src/planning-missions, onglet « 2 · Fiche mission ») pour UNE évaluation :
