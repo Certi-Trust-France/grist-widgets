@@ -7,43 +7,43 @@
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; color: #1e293b; margin: 0; padding: 12px; background: #f8fafc; }
-  .empty { padding: 40px 0; text-align: center; color: #94a3b8; font-style: italic; }
+  body { font-family: system-ui, -apple-system, sans-serif; font-size: 13px; color: #262b38; margin: 0; padding: 12px; background: #f5f6fa; }
+  .empty { padding: 40px 0; text-align: center; color: #a3a7b2; font-style: italic; }
 
   .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
-  .head h2 { margin: 0; font-size: 18px; color: #1e3a8a; }
-  .head .ident { font-size: 12px; color: #475569; margin-top: 3px; line-height: 1.5; }
-  .btn-refresh { background: #fff; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer; font-size: 12px; padding: 4px 8px; color: #475569; flex-shrink: 0; }
-  .btn-refresh:hover { background: #f1f5f9; }
+  .head h2 { margin: 0; font-size: 18px; color: #32406c; }
+  .head .ident { font-size: 12px; color: #4a5064; margin-top: 3px; line-height: 1.5; }
+  .btn-refresh { background: #fff; border: 1px solid #d4d9e5; border-radius: 4px; cursor: pointer; font-size: 12px; padding: 4px 8px; color: #4a5064; flex-shrink: 0; }
+  .btn-refresh:hover { background: #edf0f6; }
 
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 10px; }
-  .kpi { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 10px; }
-  .kpi .v { font-size: 18px; font-weight: 700; color: #1e3a8a; }
-  .kpi .l { font-size: 11px; color: #64748b; }
+  .kpi { background: #fff; border: 1px solid #d5dcea; border-radius: 6px; padding: 8px 10px; }
+  .kpi .v { font-size: 18px; font-weight: 700; color: #32406c; }
+  .kpi .l { font-size: 11px; color: #6b7085; }
 
   .msg { padding: 6px 10px; border-radius: 5px; font-size: 12px; margin-bottom: 4px; }
   .msg.warn  { background: #fef3c7; color: #78350f; border-left: 3px solid #d97706; }
   .msg.error { background: #fee2e2; color: #991b1b; border-left: 3px solid #dc2626; }
   .alerts { margin-bottom: 10px; }
 
-  details { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 8px; }
-  summary { cursor: pointer; padding: 7px 10px; font-weight: 600; color: #1e3a8a; user-select: none; }
-  summary .n { color: #64748b; font-weight: 400; }
+  details { background: #fff; border: 1px solid #d5dcea; border-radius: 6px; margin-bottom: 8px; }
+  summary { cursor: pointer; padding: 7px 10px; font-weight: 600; color: #32406c; user-select: none; }
+  summary .n { color: #6b7085; font-weight: 400; }
   .body { padding: 0 10px 10px; overflow-x: auto; }
-  .none { color: #94a3b8; font-style: italic; }
+  .none { color: #a3a7b2; font-style: italic; }
 
   table { border-collapse: collapse; width: 100%; font-size: 12px; }
-  th { text-align: left; color: #64748b; font-weight: 600; border-bottom: 1px solid #e2e8f0; padding: 4px 6px; white-space: nowrap; }
-  td { border-bottom: 1px solid #f1f5f9; padding: 4px 6px; vertical-align: top; }
-  tr.sel td { background: #eff6ff; }
-  tr.sel td:first-child { box-shadow: inset 3px 0 0 #2563eb; }
+  th { text-align: left; color: #6b7085; font-weight: 600; border-bottom: 1px solid #d5dcea; padding: 4px 6px; white-space: nowrap; }
+  td { border-bottom: 1px solid #edf0f6; padding: 4px 6px; vertical-align: top; }
+  tr.sel td { background: #edf0f6; }
+  tr.sel td:first-child { box-shadow: inset 3px 0 0 #4b5a8c; }
   .num { text-align: right; white-space: nowrap; }
-  .muted { color: #94a3b8; }
+  .muted { color: #a3a7b2; }
 
-  .badge { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; white-space: nowrap; background: #e2e8f0; color: #1e293b; margin: 1px 2px 1px 0; }
+  .badge { display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 11px; white-space: nowrap; background: #d5dcea; color: #262b38; margin: 1px 2px 1px 0; }
   .soon { color: #b45309; font-weight: 600; }
   .late { color: #b91c1c; font-weight: 600; }
-  a { color: #2563eb; }
+  a { color: #4b5a8c; }
 </style>
 </head>
 <body>
@@ -65,9 +65,9 @@ const TABLES = [
 
 // Couleurs reprises des choiceOptions Grist (Programmes.Nom_du_programme, Evaluations.Statut, LIS_12.Statut)
 const PROG_COLOR = { PACS: '#E1FEDE', PASSI: '#FECBCC', PDIS: '#FED6FB', PRIS: '#FFFACD', PAMS: '#CCFEFE', SecNumCloud: '#F3E1D2', 'PASSI_2.0': '#DCDCDC' };
-const EVAL_STATUT_COLOR = { 'à planifier': '#FED7AA', 'En cours': '#BBF7D0', 'Terminé': '#A5F3FC', 'Annulé': '#E2E8F0', 'En attente devis': '#F5D0FE' };
+const EVAL_STATUT_COLOR = { 'à planifier': '#FED7AA', 'En cours': '#BBF7D0', 'Terminé': '#A5F3FC', 'Annulé': '#d5dcea', 'En attente devis': '#F5D0FE' };
 const LIS_STATUT = { active: ['Active', '#E1FEDE'], suspended: ['Suspendue', '#FFFACD'], withdrawn: ['Retirée', '#FECBCC'], expired: ['Expirée', '#DCDCDC'] };
-const PROPALE_STATUT_COLOR = { Brouillon: '#E2E8F0', 'Envoyée': '#DBEAFE', 'Signée': '#BBF7D0', 'Annulée': '#FECACA' };
+const PROPALE_STATUT_COLOR = { Brouillon: '#d5dcea', 'Envoyée': '#d4d9e5', 'Signée': '#BBF7D0', 'Annulée': '#FECACA' };
 
 const CACHE_TTL_MS = 60_000;
 let cache = null, cacheAt = 0, reqId = 0, lastEvalId = null;
@@ -174,7 +174,7 @@ function render(db, entId, evalId) {
     ['Programme', 'Statut', 'Niveau', 'Qualifications', 'Délivrance', 'Fin', 'Décision'],
     lis.map(l => [
       progBadge(prog(l.Programme)),
-      badge(...(LIS_STATUT[l.statut] || [l.statut || '—', '#E2E8F0'])),
+      badge(...(LIS_STATUT[l.statut] || [l.statut || '—', '#d5dcea'])),
       esc(l.Niveau === 'Sansobjet' ? '—' : (l.Niveau || '—')),
       asList(l.Qualifications).map(q => badge(qual(q))).join(''),
       fmtDate(l.Date_Delivrance),
@@ -215,8 +215,8 @@ function render(db, entId, evalId) {
     ['Nom', 'Courriel', 'Téléphone', 'Rôles'],
     contacts.map(c => {
       const roles = [];
-      if (c.Representant_legal) roles.push(badge('Représentant légal', '#E0E7FF'));
-      if (c.Responsable_de_programme) roles.push(badge('Resp. programme' + progSuffix(c.Programmes_Responsable, prog), '#DBEAFE'));
+      if (c.Representant_legal) roles.push(badge('Représentant légal', '#d4d9e5'));
+      if (c.Responsable_de_programme) roles.push(badge('Resp. programme' + progSuffix(c.Programmes_Responsable, prog), '#d4d9e5'));
       if (c.Responsable_examens) roles.push(badge('Resp. examens' + progSuffix(c.Programmes_Examens, prog), '#CCFBF1'));
       if (c.Facturation) roles.push(badge('Facturation', '#FEF3C7'));
       return [
@@ -231,7 +231,7 @@ function render(db, entId, evalId) {
     sites.map(s => [
       esc(s.Nom_site || ''),
       esc([s.Street, s.Street2, [s.Zip, s.City].filter(Boolean).join(' '), s.Pays].filter(Boolean).join(', ')),
-      (s.Siege ? badge('Siège', '#E0E7FF') : '') + (s.Actif === false ? badge('Inactif', '#E2E8F0') : ''),
+      (s.Siege ? badge('Siège', '#d4d9e5') : '') + (s.Actif === false ? badge('Inactif', '#d5dcea') : ''),
     ])) : none('Aucun site.'), false));
 
   if (sis.length) sections.push(section('Systèmes d’information', sis.length, table(
@@ -339,7 +339,7 @@ function table(headers, rows, rowClasses) {
 }
 function kpi(v, l) { return `<div class="kpi"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`; }
 function none(msg) { return `<span class="none">${esc(msg)}</span>`; }
-function badge(text, color) { return text ? `<span class="badge" style="background:${color || '#E2E8F0'}">${esc(text)}</span>` : ''; }
+function badge(text, color) { return text ? `<span class="badge" style="background:${color || '#d5dcea'}">${esc(text)}</span>` : ''; }
 function progBadge(p) { return p ? badge(p, PROG_COLOR[p]) : ''; }
 function progSuffix(raw, prog) { const l = asList(raw).map(prog).filter(Boolean); return l.length ? ` (${l.join(', ')})` : ''; }
 function asList(raw) { return Array.isArray(raw) ? raw.slice(1) : []; } // RefList/ChoiceList Grist : ['L', v1, v2…]

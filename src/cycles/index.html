@@ -10,13 +10,13 @@
     body {
       font-family: system-ui, -apple-system, sans-serif;
       font-size: 13px;
-      color: #1e293b;
+      color: #262b38;
       margin: 0;
       height: 100vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background: #f8fafc;
+      background: #f5f6fa;
     }
 
     /* ── Barre d'outils ── */
@@ -26,14 +26,14 @@
       align-items: center;
       gap: 10px;
       padding: 6px 10px;
-      background: #1e3a8a;
+      background: #32406c;
       color: #fff;
       flex-wrap: wrap;
       z-index: 20;
     }
     .toolbar-label {
       font-size: 11px;
-      color: #93c5fd;
+      color: #9aa5c4;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: .04em;
@@ -44,7 +44,7 @@
       padding: 3px 9px;
       border: 1px solid #3b5fd4;
       background: transparent;
-      color: #bfdbfe;
+      color: #d4d9e5;
       border-radius: 12px;
       cursor: pointer;
       font-size: 11px;
@@ -53,9 +53,9 @@
       white-space: nowrap;
     }
     .tbtn:hover, .fbtn:hover { background: #2d4fa0; color: #fff; }
-    .tbtn.active { background: #fff; color: #1e3a8a; border-color: #fff; }
-    .fbtn.active { background: var(--c, #3b82f6); color: #fff; border-color: var(--c, #3b82f6); }
-    .fbtn[data-prog=""].active { background: #fff; color: #1e3a8a; border-color: #fff; }
+    .tbtn.active { background: #fff; color: #32406c; border-color: #fff; }
+    .fbtn.active { background: var(--c, #4b5a8c); color: #fff; border-color: var(--c, #4b5a8c); }
+    .fbtn[data-prog=""].active { background: #fff; color: #32406c; border-color: #fff; }
     /* Pastille de couleur programme — visible en permanence, comme la légende du planning */
     .fbtn-dot {
       display: inline-block;
@@ -80,15 +80,15 @@
       flex-shrink: 0;
       display: flex;
       height: 32px;
-      border-bottom: 2px solid #3b82f6;
+      border-bottom: 2px solid #4b5a8c;
       background: #fff;
       z-index: 15;
     }
     .lbl-hdr {
       width: 200px;
       min-width: 200px;
-      background: #1e3a8a;
-      color: #bfdbfe;
+      background: #32406c;
+      color: #d4d9e5;
       font-size: 10px;
       font-weight: 700;
       text-transform: uppercase;
@@ -118,9 +118,9 @@
     .cycle-row {
       display: flex;
       height: 36px;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid #d5dcea;
     }
-    .cycle-row:hover { background: rgba(59,130,246,.04); }
+    .cycle-row:hover { background: rgba(75,91,140,.04); }
 
     /* ── Colonne étiquette (sticky) ── */
     .lbl-col {
@@ -131,7 +131,7 @@
       left: 0;
       z-index: 5;
       background: #fff;
-      border-right: 1px solid #e2e8f0;
+      border-right: 1px solid #d5dcea;
       display: flex;
       align-items: center;
       gap: 5px;
@@ -180,7 +180,7 @@
       top: 50%;
       transform: translateY(-50%);
       height: 11px;
-      background: #94a3b8;
+      background: #a3a7b2;
       border-radius: 3px;
       z-index: 2;
       cursor: default;
@@ -228,7 +228,7 @@
     }
     .eva-badge.no-re    { background: #fef08a; border: 1.5px solid #d97706; color: #78350f; }
     .eva-badge.en-cours { background: #d1fae5; border: 1.5px solid #059669; color: #065f46; }
-    .eva-badge.terminee { background: #e2e8f0; border: 1.5px solid #94a3b8; color: #475569; }
+    .eva-badge.terminee { background: #d5dcea; border: 1.5px solid #a3a7b2; color: #4a5064; }
 
     /* ── Badge certificat (à la date de délivrance) ── */
     .cert-badge {
@@ -284,9 +284,9 @@
       flex-shrink: 0;
       padding: 3px 10px;
       font-size: 10px;
-      color: #64748b;
-      background: #f1f5f9;
-      border-top: 1px solid #e2e8f0;
+      color: #6b7085;
+      background: #edf0f6;
+      border-top: 1px solid #d5dcea;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -297,7 +297,7 @@
     .empty-msg {
       padding: 40px;
       text-align: center;
-      color: #94a3b8;
+      color: #a3a7b2;
       font-style: italic;
     }
   </style>
@@ -338,7 +338,7 @@
      Constantes
   ────────────────────────────────────────── */
   const PROG_COLORS = {
-    PASSI:       '#2563EB',
+    PASSI:       '#4b5a8c',
     PACS:        '#059669',
     PRIS:        '#D97706',
     PDIS:        '#7C3AED',
@@ -672,10 +672,10 @@
       const band = document.createElement('div');
       band.style.cssText = `
         position:absolute;left:${x1}px;width:${x2 - x1}px;height:100%;
-        background:${even ? '#eff6ff' : '#dbeafe'};
-        border-right:1px solid #93c5fd;
+        background:${even ? '#edf0f6' : '#d4d9e5'};
+        border-right:1px solid #9aa5c4;
         display:flex;align-items:center;justify-content:center;
-        font-weight:700;font-size:13px;color:#1e40af;user-select:none;
+        font-weight:700;font-size:13px;color:#262f52;user-select:none;
       `;
       band.textContent = String(year);
       el.appendChild(band);
@@ -690,14 +690,14 @@
         tick.style.cssText = `
           position:absolute;left:${mx}px;bottom:0;
           height:${isQ ? '55%' : '30%'};width:1px;
-          background:#3b82f6;opacity:.45;pointer-events:none;
+          background:#4b5a8c;opacity:.45;pointer-events:none;
         `;
         el.appendChild(tick);
         if (isQ) {
           const lbl = document.createElement('span');
           lbl.style.cssText = `
             position:absolute;left:${mx + 2}px;top:3px;
-            font-size:8px;color:#2563eb;font-weight:700;pointer-events:none;
+            font-size:8px;color:#4b5a8c;font-weight:700;pointer-events:none;
           `;
           lbl.textContent = MONTHS_FR[m];
           el.appendChild(lbl);

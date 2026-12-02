@@ -10,13 +10,13 @@
     body {
       font-family: system-ui, -apple-system, sans-serif;
       font-size: 13px;
-      color: #1e293b;
+      color: #262b38;
       margin: 0;
       height: 100vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background: #f8fafc;
+      background: #f5f6fa;
     }
     .toolbar {
       flex-shrink: 0;
@@ -25,45 +25,45 @@
       flex-wrap: wrap;
       gap: 10px;
       padding: 6px 12px;
-      background: #1e3a8a;
+      background: #32406c;
       color: #fff;
     }
-    .toolbar-title { font-size: 12px; font-weight: 600; color: #bfdbfe; }
-    .toolbar label { font-size: 12px; color: #dbeafe; }
+    .toolbar-title { font-size: 12px; font-weight: 600; color: #d4d9e5; }
+    .toolbar label { font-size: 12px; color: #d4d9e5; }
     .toolbar select { padding: 3px 6px; border: none; border-radius: 4px; font-size: 12px; max-width: 260px; }
     .spacer { flex: 1; }
     .btn { padding: 5px 14px; border: none; border-radius: 5px; cursor: pointer; font-size: 12px; font-weight: 600; }
     .btn:disabled { opacity: .4; cursor: default; }
     .btn-light { background: rgba(255,255,255,.18); color: #fff; }
     .btn-light:hover:not(:disabled) { background: rgba(255,255,255,.3); }
-    .btn-primary { background: #2563eb; color: #fff; }
-    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-primary { background: #4b5a8c; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #262f52; }
     .btn-success { background: #059669; color: #fff; }
     .btn-success:hover:not(:disabled) { background: #047857; }
-    .btn-grey { background: #e2e8f0; color: #334155; }
-    .btn-grey:hover:not(:disabled) { background: #cbd5e1; }
+    .btn-grey { background: #d5dcea; color: #363b4d; }
+    .btn-grey:hover:not(:disabled) { background: #d4d9e5; }
     .btn-danger { background: transparent; color: #b91c1c; padding: 3px 8px; }
     .btn-danger:hover { background: #fee2e2; }
 
     #main { flex: 1; overflow: auto; padding: 12px; }
-    .placeholder { color: #64748b; padding: 40px; text-align: center; }
+    .placeholder { color: #6b7085; padding: 40px; text-align: center; }
     .layout { display: grid; grid-template-columns: minmax(380px, 1fr) minmax(520px, 2fr); gap: 12px; align-items: start; }
     @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
-    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; margin-bottom: 12px; }
+    .card { background: #fff; border: 1px solid #d5dcea; border-radius: 6px; margin-bottom: 12px; }
     .card h3 { margin: 0; padding: 7px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .03em;
-      color: #1e3a8a; background: #eff6ff; border-bottom: 1px solid #dbeafe; border-radius: 6px 6px 0 0; }
+      color: #32406c; background: #edf0f6; border-bottom: 1px solid #d4d9e5; border-radius: 6px 6px 0 0; }
     .card .body { padding: 8px 10px; }
     table { border-collapse: collapse; width: 100%; }
-    th, td { padding: 3px 6px; border-bottom: 1px solid #f1f5f9; text-align: left; vertical-align: middle; }
-    th { font-size: 11px; color: #64748b; font-weight: 600; }
+    th, td { padding: 3px 6px; border-bottom: 1px solid #edf0f6; text-align: left; vertical-align: middle; }
+    th { font-size: 11px; color: #6b7085; font-weight: 600; }
     td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     select, input[type=text], input[type=number], input[type=date], textarea {
-      font: inherit; font-size: 12px; padding: 2px 4px; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff;
+      font: inherit; font-size: 12px; padding: 2px 4px; border: 1px solid #d4d9e5; border-radius: 4px; background: #fff;
     }
     input.n { width: 58px; text-align: right; }
     input.invalid { border-color: #dc2626; background: #fef2f2; }
-    .muted { color: #94a3b8; }
-    .hint { color: #64748b; font-size: 12px; margin: 4px 0 8px; }
+    .muted { color: #a3a7b2; }
+    .hint { color: #6b7085; font-size: 12px; margin: 4px 0 8px; }
     .portees label { display: inline-flex; align-items: center; gap: 2px; margin-right: 8px; white-space: nowrap; }
     .row-flex { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
 
@@ -71,58 +71,58 @@
     .ctrl li { padding: 3px 0 3px 8px; border-left: 3px solid; margin-bottom: 3px; }
     .ctrl li.bloquant { border-color: #dc2626; color: #b91c1c; }
     .ctrl li.verifier { border-color: #d97706; color: #92400e; }
-    .ctrl li.info { border-color: #2563eb; color: #1e40af; }
+    .ctrl li.info { border-color: #4b5a8c; color: #262f52; }
     .ctrl li.ok { border-color: #059669; color: #047857; }
 
-    .devis td { border-bottom: 1px solid #f1f5f9; }
-    .devis tr.prest td { background: #1e3a8a; color: #fff; font-weight: 600; padding: 5px 6px; }
-    .devis tr.lot td { background: #dbeafe; color: #1e3a8a; font-weight: 600; }
-    .devis tr.uo.off td { color: #94a3b8; text-decoration: line-through; }
+    .devis td { border-bottom: 1px solid #edf0f6; }
+    .devis tr.prest td { background: #32406c; color: #fff; font-weight: 600; padding: 5px 6px; }
+    .devis tr.lot td { background: #d4d9e5; color: #32406c; font-weight: 600; }
+    .devis tr.uo.off td { color: #a3a7b2; text-decoration: line-through; }
     .devis tr.uo.offerte td.lib::after { content: ' (offerte)'; color: #059669; font-style: italic; }
-    .devis tr.uo.partagee td { color: #64748b; font-style: italic; }
+    .devis tr.uo.partagee td { color: #6b7085; font-style: italic; }
     .devis input.ja { width: 48px; text-align: right; border-color: transparent; background: transparent; }
-    .devis input.ja:hover:not(:disabled), .devis input.ja:focus { border-color: #cbd5e1; background: #fff; }
+    .devis input.ja:hover:not(:disabled), .devis input.ja:focus { border-color: #d4d9e5; background: #fff; }
     .devis input.ja.modif { background: #fef3c7; border-color: #f59e0b; font-weight: 600; }
-    .devis tr.uo.off input.ja { text-decoration: line-through; color: #94a3b8; }
-    .devis tr.total td { font-weight: 700; border-top: 2px solid #1e3a8a; }
+    .devis tr.uo.off input.ja { text-decoration: line-through; color: #a3a7b2; }
+    .devis tr.total td { font-weight: 700; border-top: 2px solid #32406c; }
     .devis td.lib { width: 100%; }
 
     .totaux td { padding: 4px 6px; }
-    .totaux tr.grand td { font-weight: 700; font-size: 14px; color: #1e3a8a; border-top: 2px solid #1e3a8a; }
-    .libelle { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
+    .totaux tr.grand td { font-weight: 700; font-size: 14px; color: #32406c; border-top: 2px solid #32406c; }
+    .libelle { font-family: ui-monospace, Consolas, monospace; font-size: 12px; background: #edf0f6; padding: 1px 4px; border-radius: 3px; }
     textarea.justif { width: 100%; min-height: 220px; font-size: 12px; line-height: 1.4; }
 
     .footer, .settings-footer { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 6px 12px;
-      border-top: 1px solid #e2e8f0; background: #fff; }
+      border-top: 1px solid #d5dcea; background: #fff; }
     .statusbar { flex: 1; font-size: 12px; }
     .statusbar.ok { color: #059669; }
     .statusbar.error { color: #dc2626; }
     .statusbar.warn { color: #d97706; }
 
-    .settings h3.title { margin: 0 0 6px; color: #1e3a8a; }
+    .settings h3.title { margin: 0 0 6px; color: #32406c; }
     .periodes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-    .periodes button { border: 1px solid #cbd5e1; background: #fff; border-radius: 14px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
-    .periodes button.sel { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .periodes button { border: 1px solid #d4d9e5; background: #fff; border-radius: 14px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
+    .periodes button.sel { background: #4b5a8c; color: #fff; border-color: #4b5a8c; }
     .periodes .badge { font-size: 10px; background: #059669; color: #fff; border-radius: 8px; padding: 0 5px; margin-left: 4px; }
     .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
-    .params-lignes td.lot { font-weight: 600; color: #1e3a8a; background: #eff6ff; }
-    .params-lignes tr.eleve td { color: #64748b; font-size: 11px; }
+    .params-lignes td.lot { font-weight: 600; color: #32406c; background: #edf0f6; }
+    .params-lignes tr.eleve td { color: #6b7085; font-size: 11px; }
     .toast { position: fixed; left: 50%; bottom: 56px; transform: translate(-50%, 10px); background: #059669; color: #fff;
       padding: 8px 16px; border-radius: 6px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.18);
       opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 10; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
     /* Mail d'information : aperçu modal */
     .ov { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
-    .ov-box { background: #fff; color: #1e293b; width: min(900px, 96vw); max-height: 92vh; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
-    .ov-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #1e3a8a; color: #fff; font-weight: 600; border-radius: 8px 8px 0 0; }
-    .ov-opts { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-size: 12px; }
+    .ov-box { background: #fff; color: #262b38; width: min(900px, 96vw); max-height: 92vh; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+    .ov-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #32406c; color: #fff; font-weight: 600; border-radius: 8px 8px 0 0; }
+    .ov-opts { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px; border-bottom: 1px solid #d5dcea; font-size: 12px; }
     .ov-opts label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
     .ov-prev { overflow: auto; padding: 12px 16px; flex: 1; background: #fff; }
-    .ov-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid #e2e8f0; }
+    .ov-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid #d5dcea; }
     .ov-foot .statusbar { flex: 1; }
     .ov-dest { padding-top: 0; }
     .ov-dest label { flex: 1 1 240px; display: flex; align-items: center; gap: 6px; }
-    .ov-dest input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 4px; font: inherit; color: #1e293b; background: #fff; }
+    .ov-dest input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #d4d9e5; border-radius: 4px; font: inherit; color: #262b38; background: #fff; }
     textarea.json { width: 100%; min-height: 160px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
   </style>
 </head>
@@ -1268,19 +1268,19 @@ const jhLot = g => `${JH.format(g.JH)}${g.JH_offerts ? ` (dont ${JH.format(g.JH_
 
 function mailHtml(o) {
   const res = resultat, lib = libelles(res), ent = data.entreprises.get(etat.entrepriseId);
-  const td = 'padding:4px 8px;border:1px solid #cbd5e1;vertical-align:top;';
+  const td = 'padding:4px 8px;border:1px solid #d4d9e5;vertical-align:top;';
   const num = td + 'text-align:right;white-space:nowrap;';
-  const th = 'padding:5px 8px;border:1px solid #1e3a8a;background:#1e3a8a;color:#ffffff;text-align:left;';
+  const th = 'padding:5px 8px;border:1px solid #32406c;background:#32406c;color:#ffffff;text-align:left;';
   const ncol = 2 + (o.montants ? 3 : 0);
-  let h = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#1e293b;">';
-  h += `<p style="font-size:16px;font-weight:bold;color:#1e3a8a;margin:0 0 6px;">Proposition commerciale ${esc(lib.pl)}</p>`;
+  let h = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#262b38;">';
+  h += `<p style="font-size:16px;font-weight:bold;color:#32406c;margin:0 0 6px;">Proposition commerciale ${esc(lib.pl)}</p>`;
   if (o.entete) h += `<p style="margin:0 0 10px;">Client : <b>${esc(ent?.Denomination)}</b> — TEM-404 ${esc(etat.numTem)} — statut : ${esc(statutMail())} — ${frDate(today())}</p>`;
   h += '<table style="border-collapse:collapse;font-size:13px;margin:0 0 10px;">';
   h += `<tr><th style="${th}">Prestation</th><th style="${th}text-align:right;">J.h</th>`
     + (o.montants ? `<th style="${th}text-align:right;">Brut HT</th><th style="${th}text-align:right;">Remise</th><th style="${th}text-align:right;">Net HT</th>` : '') + '</tr>';
   for (const [i, x] of res.prestations.entries()) {
-    h += `<tr style="background:#eff6ff;"><td style="${td}"><b>${esc(lib.ch[i])}</b><br><span style="color:#475569;">${esc(x.prog.nom)} — ${esc(x.e.type)} ${esc(x.e.niveau)}</span></td>`
-      + `<td style="${num}"><b>${JH.format(x.jh)}</b>${x.jhOffert ? `<br><span style="color:#475569;">dont ${JH.format(x.jhOffert)} offerts</span>` : ''}</td>`
+    h += `<tr style="background:#edf0f6;"><td style="${td}"><b>${esc(lib.ch[i])}</b><br><span style="color:#4a5064;">${esc(x.prog.nom)} — ${esc(x.e.type)} ${esc(x.e.niveau)}</span></td>`
+      + `<td style="${num}"><b>${JH.format(x.jh)}</b>${x.jhOffert ? `<br><span style="color:#4a5064;">dont ${JH.format(x.jhOffert)} offerts</span>` : ''}</td>`
       + (o.montants ? `<td style="${num}">${EUR2.format(x.htBrut)}</td><td style="${num}">${x.reduction ? `${x.reduction} % (${EUR2.format(x.remise)})` : '—'}</td><td style="${num}"><b>${EUR2.format(x.ht)}</b></td>` : '') + '</tr>';
     if (!o.lots && !o.uos) continue;
     for (const l of x.lots) {
@@ -1288,16 +1288,16 @@ function mailHtml(o) {
       if (o.lots) h += `<tr><td style="${td}padding-left:20px;">${esc(l.lot.lib)}</td><td style="${num}">${JH.format(l.jh)}</td>` + (o.montants ? `<td style="${td}" colspan="3"></td>` : '') + '</tr>';
       for (const u of lignesMail(l, o)) {
         const det = [o.roles && rolesUo(u), u.offerte && 'offerte', u.partagee && `comptée sur ${u.partagee}`].filter(Boolean).join(' — ');
-        h += `<tr><td style="${td}padding-left:${o.lots ? 36 : 20}px;color:#334155;">${esc(u.lib)}${det ? `<br><span style="color:#64748b;font-size:12px;">${esc(det)}</span>` : ''}</td>`
-          + `<td style="${num}color:#334155;">${JH.format(u.jh)}</td>` + (o.montants ? `<td style="${td}" colspan="3"></td>` : '') + '</tr>';
+        h += `<tr><td style="${td}padding-left:${o.lots ? 36 : 20}px;color:#363b4d;">${esc(u.lib)}${det ? `<br><span style="color:#6b7085;font-size:12px;">${esc(det)}</span>` : ''}</td>`
+          + `<td style="${num}color:#363b4d;">${JH.format(u.jh)}</td>` + (o.montants ? `<td style="${td}" colspan="3"></td>` : '') + '</tr>';
       }
     }
   }
-  h += `<tr style="background:#1e3a8a;color:#ffffff;font-weight:bold;"><td style="${td}border-color:#1e3a8a;">Total</td><td style="${num}border-color:#1e3a8a;">${JH.format(res.tot.jh)}</td>`
-    + (o.montants ? `<td style="${num}border-color:#1e3a8a;">${EUR2.format(res.tot.htBrut)}</td><td style="${num}border-color:#1e3a8a;">${res.tot.remise ? EUR2.format(res.tot.remise) : '—'}</td><td style="${num}border-color:#1e3a8a;">${EUR2.format(res.tot.ht)}</td>` : '') + '</tr>';
+  h += `<tr style="background:#32406c;color:#ffffff;font-weight:bold;"><td style="${td}border-color:#32406c;">Total</td><td style="${num}border-color:#32406c;">${JH.format(res.tot.jh)}</td>`
+    + (o.montants ? `<td style="${num}border-color:#32406c;">${EUR2.format(res.tot.htBrut)}</td><td style="${num}border-color:#32406c;">${res.tot.remise ? EUR2.format(res.tot.remise) : '—'}</td><td style="${num}border-color:#32406c;">${EUR2.format(res.tot.ht)}</td>` : '') + '</tr>';
   h += '</table>';
   if (o.lotsPL) {
-    h += '<p style="font-weight:bold;color:#1e3a8a;margin:12px 0 4px;">Lots de la proposition commerciale</p>';
+    h += '<p style="font-weight:bold;color:#32406c;margin:12px 0 4px;">Lots de la proposition commerciale</p>';
     h += '<table style="border-collapse:collapse;font-size:13px;margin:0 0 10px;">';
     h += `<tr><th style="${th}">Lot</th><th style="${th}text-align:right;">J.h</th>`
       + (o.montants ? `<th style="${th}text-align:right;">Brut HT</th><th style="${th}text-align:right;">Remise</th><th style="${th}text-align:right;">Net HT</th>` : '') + '</tr>';
@@ -1307,11 +1307,11 @@ function mailHtml(o) {
     }
     h += '</table>';
   }
-  if (o.montants) h += `<p style="margin:0 0 10px;color:#475569;">TJM appliqué : ${EUR.format(res.tjm)} HT</p>`;
+  if (o.montants) h += `<p style="margin:0 0 10px;color:#4a5064;">TJM appliqué : ${EUR.format(res.tjm)} HT</p>`;
   if (o.justif && (etat.justification || '').trim()) {
     // La justification générée commence déjà par « Justification : » : son titre n'est pas répété.
     const j = etat.justification.trim().replace(/^justification\s*:\s*/i, '');
-    h += '<p style="font-weight:bold;color:#1e3a8a;margin:12px 0 4px;">Justification</p>';
+    h += '<p style="font-weight:bold;color:#32406c;margin:12px 0 4px;">Justification</p>';
     h += `<p style="margin:0;">${esc(j).replace(/\n/g, '<br>')}</p>`;
   }
   return h + '</div>';
@@ -1834,7 +1834,7 @@ function renderSettings() {
     if (f) importerJson(await f.text());
   });
   const zone = $('txt-json');
-  zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor = '#2563eb'; });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.style.borderColor = '#4b5a8c'; });
   zone.addEventListener('dragleave', () => { zone.style.borderColor = ''; });
   zone.addEventListener('drop', async e => {
     e.preventDefault();

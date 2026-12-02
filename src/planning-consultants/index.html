@@ -7,9 +7,9 @@
 <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
 <style>
   :root {
-    --bg: #ffffff; --fg: #1e293b; --muted: #64748b; --line: #e2e8f0; --line2: #cbd5e1;
-    --head: #1e3a8a; --head-fg: #ffffff; --we: #f1f5f9; --ferie: #fde2e2; --today: #fef9c3;
-    --sel: #2563eb; --sel-bg: rgba(37, 99, 235, .12); --panel: #f8fafc;
+    --bg: #ffffff; --fg: #262b38; --muted: #6b7085; --line: #d5dcea; --line2: #d4d9e5;
+    --head: #32406c; --head-fg: #ffffff; --we: #edf0f6; --ferie: #fde2e2; --today: #fef9c3;
+    --sel: #4b5a8c; --sel-bg: rgba(75, 91, 140, .12); --panel: #f5f6fa;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; font: 12px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -22,7 +22,7 @@
   .bar input[type=search] { width: 150px; }
   button, select, input { font: inherit; }
   button { border: 1px solid var(--line2); background: #fff; border-radius: 4px; padding: 3px 8px; cursor: pointer; }
-  button:hover { background: #eef2ff; }
+  button:hover { background: #edf0f6; }
   button.primary { background: var(--sel); color: #fff; border-color: var(--sel); }
   button.danger { color: #b91c1c; }
   input, select { border: 1px solid var(--line2); border-radius: 4px; padding: 2px 5px; background: #fff; }
@@ -53,7 +53,7 @@
   .grid .c0 { left: 0; min-width: 44px; max-width: 44px; }
   .grid .c1 { left: 44px; min-width: 62px; max-width: 62px; border-right: 2px solid var(--line2); }
   .grid thead .c0, .grid thead .c1 { z-index: 4; background: var(--head); color: #fff; }
-  .grid tr.mois td { background: #dbeafe; color: var(--head); font-weight: 700; padding: 2px 6px; position: sticky; left: 0; }
+  .grid tr.mois td { background: #d4d9e5; color: var(--head); font-weight: 700; padding: 2px 6px; position: sticky; left: 0; }
   .grid tr.lundi td { border-top: 2px solid var(--line2); }
   .grid tr.we td.cell, .grid tr.we .c0, .grid tr.we .c1 { background: var(--we); }
   .grid tr.ferie td.cell, .grid tr.ferie .c0, .grid tr.ferie .c1 { background: var(--ferie); }
@@ -71,8 +71,8 @@
 
   /* Liste des évaluations */
   .ev { padding: 5px 8px; border-bottom: 1px solid var(--line); cursor: pointer; border-left: 4px solid transparent; }
-  .ev:hover { background: #eef2ff; }
-  .ev.on { background: #e0e7ff; }
+  .ev:hover { background: #edf0f6; }
+  .ev.on { background: #d4d9e5; }
   .ev .l1 { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ev .l2 { color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; gap: 6px; }
   .ev .over { color: #b91c1c; font-weight: 600; }
@@ -85,7 +85,7 @@
   .pop .bd { padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
   .pop .opts { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 4px; }
   .pop .opt { padding: 4px 6px; cursor: pointer; border-left: 4px solid transparent; }
-  .pop .opt.on, .pop .opt:hover { background: #e0e7ff; }
+  .pop .opt.on, .pop .opt:hover { background: #d4d9e5; }
   .pop .opt small { color: var(--muted); display: block; }
   .pop .row { display: flex; gap: 6px; align-items: center; }
   .pop .row > * { flex: 1; }
@@ -155,9 +155,9 @@
 /* ───────── Configuration ───────── */
 const T_AFF = 'Affectations';            // table des affectations (Date, Evaluateur, Evaluation, Jalon, Commentaire)
 const JALONS = ['', 'Lancement', 'Siège', 'Témoin', 'Revue SI', 'Restitution', 'Rédaction', 'Comité', 'Autre'];
-const COULEURS = { PASSI: '#2563eb', PASSI_2: '#1d4ed8', PRIS: '#ea580c', PACS: '#16a34a', PDIS: '#7c3aed',
-  PAMS: '#0d9488', SecNumCloud: '#475569' };
-const COULEUR_DEFAUT = '#64748b';
+const COULEURS = { PASSI: '#4b5a8c', PASSI_2: '#262f52', PRIS: '#ea580c', PACS: '#16a34a', PDIS: '#7c3aed',
+  PAMS: '#0d9488', SecNumCloud: '#4a5064' };
+const COULEUR_DEFAUT = '#6b7085';
 const STATUTS_CLOS = new Set(['Terminé', 'Annulé']);
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const JOURS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];

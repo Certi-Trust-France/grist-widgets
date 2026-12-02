@@ -11,9 +11,9 @@
    Unites_d_oeuvre, mêmes jalons, mêmes règles) : à garder synchronisé avec planning-missions,
    revue-dossier et planning. */
 :root {
-  --bleu: #1e3a8a; --bleu-clair: #2563eb;
-  --fond: #eef2f7; --surface: #fff; --surface-2: #e2e8f0; --bord: #cbd5e1; --bord2: #94a3b8;
-  --texte: #1e293b; --texte-doux: #64748b; --texte-pale: #94a3b8;
+  --bleu: #32406c; --bleu-clair: #4b5a8c;
+  --fond: #eef2f7; --surface: #fff; --surface-2: #d5dcea; --bord: #d4d9e5; --bord2: #a3a7b2;
+  --texte: #262b38; --texte-doux: #6b7085; --texte-pale: #a3a7b2;
   --alerte: #b91c1c; --alerte-fond: #fef2f2; --ok: #15803d; --ok-fond: #f0fdf4; --attente: #b45309;
   --ombre: 0 1px 2px rgba(15,23,42,.10);
 }
@@ -97,12 +97,12 @@ button, input, select { font-family: inherit; }
 const T_UO = 'Unites_d_oeuvre';
 const T_EV = 'Evaluations';
 const JALONS = [
-  { id: 'Journée de lancement', court: 'Lancement', c: '#94a3b8' },
-  { id: 'Revue documentaire', court: 'Documentaire', c: '#2563eb' },
+  { id: 'Journée de lancement', court: 'Lancement', c: '#a3a7b2' },
+  { id: 'Revue documentaire', court: 'Documentaire', c: '#4b5a8c' },
   { id: 'évaluation siège', court: 'Sur site', c: '#0891b2' },
   { id: 'évaluation prestation témoin', court: 'Témoin', c: '#7c3aed' },
   { id: 'Rédaction du rapport', court: 'Rapport', c: '#b45309' },
-  { id: 'Réunion de clôture', court: 'Clôture', c: '#64748b' },
+  { id: 'Réunion de clôture', court: 'Clôture', c: '#6b7085' },
 ];
 const HORS_FORFAIT = new Set(['Journée de lancement', 'Réunion de clôture']);
 const ROLES = ['RE', 'ETA', 'ETM', 'OBS'];

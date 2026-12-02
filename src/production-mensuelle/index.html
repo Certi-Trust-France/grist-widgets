@@ -10,9 +10,9 @@
    (mois suivant). Lecture seule. Mêmes conventions que planning / suivi-evaluateurs. */
 :root {
   color-scheme: light;
-  --bleu: #1e3a8a; --bleu-clair: #2563eb;
-  --fond: #eef2f7; --surface: #fff; --surface-2: #e2e8f0; --bord: #cbd5e1;
-  --texte: #1e293b; --texte-doux: #64748b; --texte-pale: #94a3b8;
+  --bleu: #32406c; --bleu-clair: #4b5a8c;
+  --fond: #eef2f7; --surface: #fff; --surface-2: #d5dcea; --bord: #d4d9e5;
+  --texte: #262b38; --texte-doux: #6b7085; --texte-pale: #a3a7b2;
   --ok: #15803d; --ok-fond: #f0fdf4; --alerte: #b91c1c; --alerte-fond: #fef2f2; --attente: #b45309; --attente-fond: #fffbeb;
   --ombre: 0 1px 2px rgba(15,23,42,.10);
 }
@@ -30,7 +30,7 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, san
 .nav button:hover { background: rgba(255,255,255,.3); }
 #lblMois { font-weight: 700; min-width: 118px; text-align: center; }
 .ongs { display: flex; gap: 3px; }
-.ongs button { border: none; background: rgba(255,255,255,.14); color: #dbeafe; font-family: inherit;
+.ongs button { border: none; background: rgba(255,255,255,.14); color: #d4d9e5; font-family: inherit;
   font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 5px; cursor: pointer; }
 .ongs button.on { background: var(--fond); color: var(--bleu); }
 .pousse { flex: 1 1 auto; }
@@ -60,7 +60,7 @@ th, td { padding: 4px 7px; border-bottom: 1px solid var(--surface-2); text-align
 th { font-size: 10.5px; color: var(--texte-doux); font-weight: 600; border-bottom: 1px solid var(--bord); position: sticky; top: 0; background: var(--surface); }
 th.l, td.l { text-align: left; white-space: normal; }
 td.l small { display: block; color: var(--texte-doux); font-size: 10.5px; }
-tfoot td { font-weight: 700; background: #f8fafc; border-top: 1px solid var(--bord); }
+tfoot td { font-weight: 700; background: #f5f6fa; border-top: 1px solid var(--bord); }
 td.z { color: var(--texte-pale); }
 td.ko { color: var(--alerte); font-weight: 600; } td.at { color: var(--attente); font-weight: 600; } td.ok { color: var(--ok); font-weight: 600; }
 .pt { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: baseline; }
@@ -102,7 +102,7 @@ td.ko { color: var(--alerte); font-weight: 600; } td.at { color: var(--attente);
    fetchTable sur des tables autres que la table liée impose 'full'. */
 const TABLES = ['Unites_d_oeuvre', 'Evaluations', 'Entreprises', 'Programmes', 'Evaluateurs',
                 'Propositions_prestation', 'Absences_previsions'];
-const COULEURS = { PASSI: '#2563EB', PACS: '#059669', PRIS: '#D97706', PDIS: '#7C3AED', PAMS: '#DC2626', SECNUMCLOUD: '#0891B2' };
+const COULEURS = { PASSI: '#4b5a8c', PACS: '#059669', PRIS: '#D97706', PDIS: '#7C3AED', PAMS: '#DC2626', SECNUMCLOUD: '#0891B2' };
 const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 
 const $ = id => document.getElementById(id);

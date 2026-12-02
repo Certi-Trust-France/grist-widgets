@@ -11,13 +11,13 @@
     body {
       font-family: system-ui, -apple-system, sans-serif;
       font-size: 13px;
-      color: #1e293b;
+      color: #262b38;
       margin: 0;
       height: 100vh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      background: #f8fafc;
+      background: #f5f6fa;
     }
 
     /* ── Barre d'outils ── */
@@ -27,13 +27,13 @@
       align-items: center;
       gap: 10px;
       padding: 6px 12px;
-      background: #1e3a8a;
+      background: #32406c;
       color: #fff;
     }
     .toolbar-title {
       font-size: 12px;
       font-weight: 600;
-      color: #bfdbfe;
+      color: #d4d9e5;
     }
     .search {
       width: 220px;
@@ -56,8 +56,8 @@
     .btn-all { background: #f59e0b; color: #1c1400; }
     .btn-all:hover:not(:disabled) { background: #d97706; }
     .btn-all.confirm { background: #dc2626; color: #fff; }
-    .btn-one { background: #2563eb; color: #fff; padding: 3px 10px; font-size: 11px; }
-    .btn-one:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-one { background: #4b5a8c; color: #fff; padding: 3px 10px; font-size: 11px; }
+    .btn-one:hover:not(:disabled) { background: #262f52; }
 
     /* ── Liste ── */
     .main {
@@ -68,7 +68,7 @@
     .empty {
       padding: 40px;
       text-align: center;
-      color: #94a3b8;
+      color: #a3a7b2;
       font-style: italic;
       font-size: 14px;
     }
@@ -81,22 +81,22 @@
       position: sticky;
       top: 0;
       z-index: 1;
-      background: #e2e8f0;
+      background: #d5dcea;
       text-align: left;
       font-size: 11px;
       font-weight: 700;
-      color: #334155;
+      color: #363b4d;
       padding: 6px 8px;
-      border-bottom: 1px solid #cbd5e1;
+      border-bottom: 1px solid #d4d9e5;
     }
     td {
       padding: 5px 8px;
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid #d5dcea;
       vertical-align: top;
     }
-    tr:hover td { background: #f8fafc; }
-    .cand { font-weight: 600; color: #1e3a8a; }
-    .ent  { font-size: 11px; color: #64748b; }
+    tr:hover td { background: #f5f6fa; }
+    .cand { font-weight: 600; color: #32406c; }
+    .ent  { font-size: 11px; color: #6b7085; }
 
     .chip {
       display: inline-block;
@@ -109,7 +109,7 @@
     }
     .chip-3    { background: #ccfefe; color: #155e75; }
     .chip-4    { background: #e1fede; color: #166534; }
-    .chip-done { background: #f1f5f9; color: #94a3b8; text-decoration: line-through; }
+    .chip-done { background: #edf0f6; color: #a3a7b2; text-decoration: line-through; }
 
     .warn {
       display: block;
@@ -125,17 +125,17 @@
       align-items: center;
       gap: 10px;
       padding: 6px 12px;
-      background: #f1f5f9;
-      border-top: 1px solid #e2e8f0;
+      background: #edf0f6;
+      border-top: 1px solid #d5dcea;
     }
     .statusbar {
       font-size: 11px;
-      color: #64748b;
+      color: #6b7085;
       flex: 1;
     }
     .statusbar.ok    { color: #059669; }
     .statusbar.error { color: #b91c1c; }
-    .counter { font-size: 11px; color: #64748b; }
+    .counter { font-size: 11px; color: #6b7085; }
   </style>
 </head>
 <body>

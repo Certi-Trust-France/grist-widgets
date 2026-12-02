@@ -25,7 +25,7 @@
 
     /* ── Toolbar ─────────────────────────────────────────────────────── */
     .toolbar {
-      background: #1e3a8a;
+      background: #32406c;
       color: #fff;
       padding: 7px 14px;
       display: flex;
@@ -62,7 +62,7 @@
       font-size: 12px;
       cursor: pointer;
     }
-    .toolbar select option { background: #1e3a8a; }
+    .toolbar select option { background: #32406c; }
 
     /* ── Table wrapper ───────────────────────────────────────────────── */
     .table-wrapper {
@@ -83,13 +83,13 @@
       top: 0;
       z-index: 20;
       height: 28px;
-      background: #1e3a8a;
+      background: #32406c;
       color: #fff;
       padding: 2px 5px;
       text-align: center;
       font-size: 11px;
       font-weight: 700;
-      border: 1px solid #1d4ed8;
+      border: 1px solid #262f52;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -100,21 +100,21 @@
       top: 28px;
       z-index: 20;
       height: 18px;
-      background: #1e40af;
+      background: #262f52;
       color: #fff;
       font-size: 11px;
       font-weight: 700;
       letter-spacing: .06em;
       text-align: left;
       padding: 1px 10px;
-      border: 1px solid #1d4ed8;
+      border: 1px solid #262f52;
       white-space: nowrap;
     }
     /* Corner cell (sticky top + left) */
     #planning-table thead th.corner {
       left: 0;
       z-index: 30 !important;
-      background: #1e3a8a !important;
+      background: #32406c !important;
       width: 62px;
       min-width: 62px;
       max-width: 62px;
@@ -125,30 +125,30 @@
 
     /* ── Month header rows ───────────────────────────────────────────── */
     .row-month td {
-      background: #1e40af;
+      background: #262f52;
       color: #fff;
       font-weight: 700;
       font-size: 11px;
       letter-spacing: .06em;
       height: 18px;
       padding: 1px 10px;
-      border-top: 2px solid #1e3a8a;
+      border-top: 2px solid #32406c;
     }
     /* Cellule date du bandeau mois : même style que le coin de l'en-tête */
     .row-month td.day-label {
-      background: #1e3a8a;
-      border-right-color: #1e3a8a;
+      background: #32406c;
+      border-right-color: #32406c;
       color: transparent; /* vide */
     }
 
     /* ── Week header rows ────────────────────────────────────────────── */
     .row-week td {
-      background: #dbeafe;
-      color: #1e40af;
+      background: #d4d9e5;
+      color: #262f52;
       font-weight: 600;
       font-size: 11px;
       padding: 2px 8px;
-      border-top: 1px solid #93c5fd;
+      border-top: 1px solid #9aa5c4;
     }
 
     /* ── Day rows ────────────────────────────────────────────────────── */
@@ -187,19 +187,19 @@
 
     /* Weekend: gris-bleu */
     .row-weekend td           { background: #e8eef7; }
-    .row-weekend td.day-label { background: #e8eef7; color: #64748b; }
+    .row-weekend td.day-label { background: #e8eef7; color: #6b7085; }
 
     /* Jour férié: jaune pâle */
     .row-holiday td           { background: #fef9c3; }
     .row-holiday td.day-label { background: #fef9c3; color: #854d0e; font-weight: 700; }
 
     /* Aujourd'hui */
-    .row-today td:not(.day-label) { background: #eff6ff !important; }
+    .row-today td:not(.day-label) { background: #edf0f6 !important; }
     .row-today td.day-label {
-      background: #1e40af !important;
+      background: #262f52 !important;
       color: #fff !important;
       font-weight: 700 !important;
-      border-right-color: #1e40af;
+      border-right-color: #262f52;
     }
 
     /* ── Lot cell content ────────────────────────────────────────────── */
@@ -256,20 +256,20 @@
     /* Compteur en bas du planning, collé au bas de la zone de défilement */
     #planning-table tfoot td {
       position: sticky; z-index: 15; height: 21px; padding: 0 4px;
-      background: #f8fafc; border: 1px solid #e5e7eb;
+      background: #f5f6fa; border: 1px solid #e5e7eb;
       text-align: center; font-size: 11px; font-weight: 700; color: #1f2937;
     }
-    #planning-table tfoot tr:nth-child(1) td { bottom: 63px; border-top: 2px solid #1e3a8a; background: #e0e7ff; color: #1e3a8a; text-align: left; }
+    #planning-table tfoot tr:nth-child(1) td { bottom: 63px; border-top: 2px solid #32406c; background: #d4d9e5; color: #32406c; text-align: left; }
     #planning-table tfoot tr:nth-child(2) td { bottom: 42px; }
     #planning-table tfoot tr:nth-child(3) td { bottom: 21px; }
     #planning-table tfoot tr:nth-child(4) td { bottom: 0; }
     /* Passage d'année en mode continu */
     .row-month.row-year td { background: #0f1f5c; border-top: 4px solid #db2777; font-size: 12px; }
-    #planning-table tfoot td.day-label { left: 0; z-index: 25; text-align: left; background: #f8fafc; }
+    #planning-table tfoot td.day-label { left: 0; z-index: 25; text-align: left; background: #f5f6fa; }
     .week-num {
       font-size: 9px;
       font-weight: 700;
-      color: #64748b;
+      color: #6b7085;
       margin-right: 2px;
     }
 
@@ -320,48 +320,48 @@
     #planning-table { user-select: none; }
     td.cell-edit { cursor: cell; }
     /* outline et non box-shadow : le contenu de la case recouvrirait une ombre interne */
-    td.cell-multi { outline: 2px dashed #2563eb; outline-offset: -2px; background-color: #dbeafe !important; }
-    td.cell-sel  { outline: 2px solid #2563eb; outline-offset: -2px; }
+    td.cell-multi { outline: 2px dashed #4b5a8c; outline-offset: -2px; background-color: #d4d9e5 !important; }
+    td.cell-sel  { outline: 2px solid #4b5a8c; outline-offset: -2px; }
     td.drop      { outline: 2px solid #16a34a; outline-offset: -2px; }
     .lot-cell[draggable="true"] { cursor: grab; }
-    .lot-cell.slot-sel { box-shadow: inset 0 0 0 1px #2563eb; }
+    .lot-cell.slot-sel { box-shadow: inset 0 0 0 1px #4b5a8c; }
 
     .pop {
       position: fixed; z-index: 50; width: 400px; max-height: calc(100vh - 8px);
       display: none; flex-direction: column;
-      background: #fff; border: 1px solid #cbd5e1; border-radius: 6px;
+      background: #fff; border: 1px solid #d4d9e5; border-radius: 6px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, .18);
     }
     .pop.on { display: flex; }
     .pop { color: #1f2937; }
     .pop button, .pop select, .pop input { font: inherit; color: inherit; }
-    .pop select, .pop input { border: 1px solid #cbd5e1; border-radius: 4px; padding: 3px 5px; background: #fff; width: 100%; }
-    .pop button { border: 1px solid #cbd5e1; background: #fff; border-radius: 4px; padding: 3px 10px; cursor: pointer; }
-    .pop button:hover { background: #eef2ff; }
+    .pop select, .pop input { border: 1px solid #d4d9e5; border-radius: 4px; padding: 3px 5px; background: #fff; width: 100%; }
+    .pop button { border: 1px solid #d4d9e5; background: #fff; border-radius: 4px; padding: 3px 10px; cursor: pointer; }
+    .pop button:hover { background: #edf0f6; }
     .pop button:disabled { opacity: .4; cursor: default; }
-    .pop button.primary { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .pop button.primary { background: #4b5a8c; color: #fff; border-color: #4b5a8c; }
     .pop button.danger { color: #b91c1c; }
-    .pop-hd { padding: 6px 8px; font-weight: 600; color: #1e3a8a; border-bottom: 1px solid #e2e8f0; }
+    .pop-hd { padding: 6px 8px; font-weight: 600; color: #32406c; border-bottom: 1px solid #d5dcea; }
     .pop-bd { padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
     .pop-row { display: flex; gap: 6px; }
-    .pop-opts { max-height: 220px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 4px; }
+    .pop-opts { max-height: 220px; overflow: auto; border: 1px solid #d5dcea; border-radius: 4px; }
     .pop-opts .opt { padding: 4px 6px; cursor: pointer; border-left: 4px solid transparent; }
-    .pop-opts .opt.on, .pop-opts .opt:hover { background: #e0e7ff; }
-    .pop-opts .opt small { color: #64748b; display: block; }
+    .pop-opts .opt.on, .pop-opts .opt:hover { background: #d4d9e5; }
+    .pop-opts .opt small { color: #6b7085; display: block; }
     .pop-err { color: #b91c1c; font-size: 11px; min-height: 14px; }
-    .pop-ft { padding: 6px 8px; display: flex; gap: 6px; border-top: 1px solid #e2e8f0; }
+    .pop-ft { padding: 6px 8px; display: flex; gap: 6px; border-top: 1px solid #d5dcea; }
     .pop-sub { display: flex; flex-direction: column; gap: 6px; }
     .pop-bd { overflow: auto; }
-    .pop-tri  { font-size: 15px; font-weight: 700; color: #1e3a8a; }
-    .pop-date { font-size: 12px; font-weight: 500; color: #475569; }
+    .pop-tri  { font-size: 15px; font-weight: 700; color: #32406c; }
+    .pop-date { font-size: 12px; font-weight: 500; color: #4a5064; }
     .pop .off { opacity: .35; pointer-events: none; }
-    .grp-t { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+    .grp-t { font-size: 11px; font-weight: 700; color: #4a5064; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
     .grp-t small { text-transform: none; font-weight: 400; letter-spacing: 0; }
     .chk-line { display: flex; flex-wrap: wrap; gap: 2px 10px; }
     .chk { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; font-size: 12px; }
     .chk input { width: auto; margin: 0; cursor: pointer; }
     .uo-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px; padding: 1px 2px; border-radius: 3px; }
-    .uo-row.on { background: #eef2ff; }
+    .uo-row.on { background: #edf0f6; }
     .uo-row .chk-line { gap: 2px 6px; }
 
     /* ── Colonne Prévisions (table Previsions_missions) : ne bloque aucun évaluateur ── */
@@ -374,8 +374,8 @@
     .row-weekend td.prev-col       { background: #e8eef7; }
     .row-holiday td.prev-col       { background: #fef9c3; }
     .row-today td.prev-col         { background: #fae8ff !important; }
-    .row-month td.prev-col         { z-index: 10; background: #1e3a8a; padding: 0; }
-    #planning-table tfoot td.prev-col { z-index: 25; background: #f8fafc; }
+    .row-month td.prev-col         { z-index: 10; background: #32406c; padding: 0; }
+    #planning-table tfoot td.prev-col { z-index: 25; background: #f5f6fa; }
     td.pv-edit { cursor: copy; }
     .pv-row { display: flex; gap: 1px; height: 100%; align-items: center; }
     .pv-chip {
@@ -388,16 +388,16 @@
 
     /* ── Vue « Réalisé par mois » ── */
     .rea { padding: 10px 14px 24px; }
-    .rea h2 { font-size: 13px; color: #1e3a8a; margin: 14px 0 6px; }
-    .rea-note { font-size: 11px; color: #64748b; line-height: 1.5; }
+    .rea h2 { font-size: 13px; color: #32406c; margin: 14px 0 6px; }
+    .rea-note { font-size: 11px; color: #6b7085; line-height: 1.5; }
     .rea table { border-collapse: collapse; background: #fff; font-size: 11.5px; }
     .rea th, .rea td { border: 1px solid #e5e7eb; padding: 3px 8px; text-align: right; white-space: nowrap; }
-    .rea thead th { position: sticky; top: 0; z-index: 2; background: #1e3a8a; color: #fff; font-weight: 700; }
+    .rea thead th { position: sticky; top: 0; z-index: 2; background: #32406c; color: #fff; font-weight: 700; }
     .rea thead th.auj { background: #b45309; }
     .rea th.l, .rea td.l { text-align: left; }
-    .rea td.tot, .rea tr.tot td { font-weight: 700; background: #eef2ff; }
+    .rea td.tot, .rea tr.tot td { font-weight: 700; background: #edf0f6; }
     .rea tr.auj td { background: #fef9c3; }
-    .rea tr.fut td, .rea td.fut { color: #94a3b8; }
+    .rea tr.fut td, .rea td.fut { color: #a3a7b2; }
     .rea small { color: #a21caf; font-size: 10px; margin-left: 2px; }
     .rea-pt { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
 
@@ -405,8 +405,8 @@
     .fm-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(15,23,42,.35); display: none;
       align-items: flex-start; justify-content: center; padding: 3vh 8px; }
     .fm-overlay.on { display: flex; }
-    .fm-modal { --marine:#1e3a8a; --pale:#eef2f7; --txt:#1f2937; --bord:#cbd5e1; --gris:#64748b; --ko:#b91c1c;
-      background: #f1f5f9; color: var(--txt); border-radius: 8px; box-shadow: 0 12px 32px rgba(15,23,42,.3);
+    .fm-modal { --marine:#32406c; --pale:#eef2f7; --txt:#1f2937; --bord:#d4d9e5; --gris:#6b7085; --ko:#b91c1c;
+      background: #edf0f6; color: var(--txt); border-radius: 8px; box-shadow: 0 12px 32px rgba(15,23,42,.3);
       width: min(980px, 100%); max-height: 94vh; overflow: auto; font-size: 12px; }
     .fm-modal button, .fm-modal select, .fm-modal input { font-family: inherit; }
     .fm-hd { position: sticky; top: 0; z-index: 1; background: var(--marine); color: #fff; padding: 8px 12px;
@@ -423,7 +423,7 @@
     .fm-pv input { border: 1px solid var(--bord); border-radius: 4px; padding: 3px 6px; font-size: 12px; background: #fff; color: var(--txt); }
     .fm-pv input[type=text] { flex: 1 1 200px; }
     .fm-btn { border: 1px solid var(--bord); background: #fff; color: var(--txt); border-radius: 4px; padding: 3px 10px; cursor: pointer; font-size: 12px; }
-    .fm-btn:hover { background: #eef2ff; }
+    .fm-btn:hover { background: #edf0f6; }
     .fm-btn.primary { background: var(--marine); border-color: var(--marine); color: #fff; }
     .fm-btn.danger { color: var(--ko); }
     .fm-note { color: var(--gris); font-size: 11px; margin: 6px 0; line-height: 1.45; }
@@ -501,7 +501,7 @@
     <option value="realise">Réalisé par mois</option>
   </select>
   <div class="legend">
-    <span class="legend-item"><span class="legend-dot" style="background:#2563EB"></span>PASSI</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#4b5a8c"></span>PASSI</span>
     <span class="legend-item"><span class="legend-dot" style="background:#059669"></span>PACS</span>
     <span class="legend-item"><span class="legend-dot" style="background:#D97706"></span>PRIS</span>
     <span class="legend-item"><span class="legend-dot" style="background:#7C3AED"></span>PDIS</span>
@@ -557,7 +557,7 @@
 // ── Programme colour palette ───────────────────────────────────────────────
 
 const PROG_COLORS = {
-  PASSI:       '#2563EB',
+  PASSI:       '#4b5a8c',
   PACS:        '#059669',
   PRIS:        '#D97706',
   PDIS:        '#7C3AED',
@@ -2107,12 +2107,12 @@ document.addEventListener('mousedown', ev => {
 // de vraies UO : mêmes jalons, mêmes règles, à garder synchronisés avec ces deux widgets.
 
 const FM_JALONS = [
-  { id: 'Journée de lancement', court: 'Lancement', compte: false, c: '#94a3b8' },
-  { id: 'Revue documentaire', court: 'Documentaire', compte: true, c: '#2563eb' },
+  { id: 'Journée de lancement', court: 'Lancement', compte: false, c: '#a3a7b2' },
+  { id: 'Revue documentaire', court: 'Documentaire', compte: true, c: '#4b5a8c' },
   { id: 'évaluation siège', court: 'Sur site', compte: true, c: '#0891b2' },
   { id: 'évaluation prestation témoin', court: 'Témoin', compte: true, c: '#7c3aed' },
   { id: 'Rédaction du rapport', court: 'Rapport', compte: true, c: '#b45309' },
-  { id: 'Réunion de clôture', court: 'Clôture', compte: false, c: '#64748b' },
+  { id: 'Réunion de clôture', court: 'Clôture', compte: false, c: '#6b7085' },
 ];
 const FM_ROLE_DEFAUT = 'ETA';
 const fmJal = id => FM_JALONS.find(j => j.id === id) || null;

@@ -9,7 +9,7 @@
 <style>
   /* Charte Certi-Trust (reprise du modèle Word, comme plan-evaluation) */
   :root { --marine:#32406C; --marine-fonce:#262f52; --pale:#EDF0F6; --txt:#262B38; --bord:#D5DCEA; --gris:#7A7C7A;
-          --ok:#059669; --ok-bg:#d1fae5; --ko:#b91c1c; --ko-bg:#fdecec; --so:#64748b; --so-bg:#eef0f4; --enc:#9a5b00; --enc-bg:#fff4e0; }
+          --ok:#059669; --ok-bg:#d1fae5; --ko:#b91c1c; --ko-bg:#fdecec; --so:#6b7085; --so-bg:#eef0f4; --enc:#9a5b00; --enc-bg:#fff4e0; }
   *, *::before, *::after { box-sizing: border-box; }
   body { font: 12.5px/1.45 Montserrat, -apple-system, "Segoe UI", sans-serif; color: var(--txt); margin: 0; padding: 12px; background: #eef0f4; }
   .empty { padding: 40px 0; text-align: center; color: var(--gris); font-style: italic; }
@@ -210,12 +210,12 @@ const SECTION_TEM400 = 365; // section du widget TEM-400 sur la page 81 (pour ou
 // Même catalogue de jalons, mêmes règles d'écriture sur Unites_d_oeuvre : à garder synchronisé
 // si l'un des deux widgets change (labels = choix exacts de Unites_d_oeuvre.Unite_d_oeuvre).
 const FM_JALONS = [
-  { id: 'Journée de lancement', court: 'Lancement', compte: false, c: '#94a3b8' },
-  { id: 'Revue documentaire', court: 'Documentaire', compte: true, c: '#2563eb' },
+  { id: 'Journée de lancement', court: 'Lancement', compte: false, c: '#a3a7b2' },
+  { id: 'Revue documentaire', court: 'Documentaire', compte: true, c: '#4b5a8c' },
   { id: 'évaluation siège', court: 'Sur site', compte: true, c: '#0891b2' },
   { id: 'évaluation prestation témoin', court: 'Témoin', compte: true, c: '#7c3aed' },
   { id: 'Rédaction du rapport', court: 'Rapport', compte: true, c: '#b45309' },
-  { id: 'Réunion de clôture', court: 'Clôture', compte: false, c: '#64748b' },
+  { id: 'Réunion de clôture', court: 'Clôture', compte: false, c: '#6b7085' },
 ];
 const FM_ROLES = ['RE', 'ETA', 'ETM', 'OBS'];
 const FM_ROLE_DEFAUT = 'ETA';

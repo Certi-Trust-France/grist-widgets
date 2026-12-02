@@ -12,8 +12,8 @@
     body {
       font-family: system-ui, -apple-system, sans-serif;
       font-size: 13px;
-      color: #1e293b;
-      background: #f8fafc;
+      color: #262b38;
+      background: #f5f6fa;
     }
 
     /* ── Barre d'en-tête : n°, date de réception, version ── */
@@ -23,11 +23,11 @@
       flex-wrap: wrap;
       gap: 14px;
       padding: 8px 14px;
-      background: #1e3a8a;
+      background: #32406c;
       color: #fff;
     }
     .toolbar h1 { font-size: 13px; font-weight: 600; margin-right: auto; }
-    .toolbar label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #bfdbfe; }
+    .toolbar label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #d4d9e5; }
     .mini-input {
       padding: 4px 7px;
       border: none;
@@ -50,20 +50,20 @@
       flex: 1;
       min-width: 0;
       padding: 22px;
-      border: 2px dashed #94a3b8;
+      border: 2px dashed #a3a7b2;
       border-radius: 8px;
       text-align: center;
-      color: #475569;
+      color: #4a5064;
       background: #fff;
     }
-    .dropzone.drag-over { border-color: #2563eb; background: #eff6ff; }
-    .browse-label { color: #2563eb; cursor: pointer; font-weight: 600; text-decoration: underline; }
+    .dropzone.drag-over { border-color: #4b5a8c; background: #edf0f6; }
+    .browse-label { color: #4b5a8c; cursor: pointer; font-weight: 600; text-decoration: underline; }
 
     .drop-info {
       flex: 1;
       min-width: 0;
       background: #fff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #d5dcea;
       border-radius: 8px;
       padding: 12px;
       display: flex;
@@ -72,7 +72,7 @@
       font-size: 12px;
     }
     .drop-info-row { display: flex; justify-content: space-between; gap: 8px; }
-    .drop-info-row span { color: #64748b; }
+    .drop-info-row span { color: #6b7085; }
     .drop-message { font-size: 12px; margin-top: 2px; }
     .drop-message.success { color: #0f5132; }
     .drop-message.error { color: #842029; }
@@ -88,7 +88,7 @@
       flex: 1;
       min-width: 0;
       background: #fff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #d5dcea;
       border-radius: 8px;
       display: flex;
       flex-direction: column;
@@ -101,13 +101,13 @@
       padding: 8px 10px;
       font-weight: 600;
       font-size: 12px;
-      background: #f1f5f9;
-      border-bottom: 1px solid #e2e8f0;
+      background: #edf0f6;
+      border-bottom: 1px solid #d5dcea;
       border-radius: 8px 8px 0 0;
     }
     .nav { display: flex; align-items: center; gap: 4px; font-weight: 400; }
     .nav-btn {
-      border: 1px solid #cbd5e1;
+      border: 1px solid #d4d9e5;
       background: #fff;
       border-radius: 4px;
       cursor: pointer;
@@ -115,16 +115,16 @@
       padding: 1px 7px;
     }
     .nav-btn:disabled { opacity: .4; cursor: default; }
-    .nav-count { font-size: 11px; color: #64748b; min-width: 32px; text-align: center; }
+    .nav-count { font-size: 11px; color: #6b7085; min-width: 32px; text-align: center; }
 
     .col-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
-    .col-footer { padding: 10px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #e2e8f0; }
+    .col-footer { padding: 10px; display: flex; flex-direction: column; gap: 6px; border-top: 1px solid #d5dcea; }
 
     .field-item { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
-    .field-item span { color: #64748b; }
+    .field-item span { color: #6b7085; }
     .field-item input, .field-item select, .field-item textarea {
       padding: 5px 7px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid #d4d9e5;
       border-radius: 4px;
       font-size: 12px;
       font-family: inherit;
@@ -143,16 +143,16 @@
     }
 
     .cand-field { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; padding: 2px 0; }
-    .cand-field span { color: #64748b; }
+    .cand-field span { color: #6b7085; }
     .cand-section-title {
       font-size: 11px;
       font-weight: 600;
-      color: #475569;
+      color: #4a5064;
       margin-top: 6px;
       padding-top: 6px;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid #d5dcea;
     }
-    .empty-col { color: #94a3b8; font-style: italic; font-size: 12px; padding: 6px 0; }
+    .empty-col { color: #a3a7b2; font-style: italic; font-size: 12px; padding: 6px 0; }
 
     .btn {
       padding: 6px 12px;
@@ -161,22 +161,22 @@
       cursor: pointer;
       font-size: 12px;
       font-weight: 600;
-      background: #2563eb;
+      background: #4b5a8c;
       color: #fff;
     }
-    .btn:hover { background: #1d4ed8; }
-    .btn-secondary { background: #e2e8f0; color: #1e293b; }
-    .btn-secondary:hover { background: #cbd5e1; }
+    .btn:hover { background: #262f52; }
+    .btn-secondary { background: #d5dcea; color: #262b38; }
+    .btn-secondary:hover { background: #d4d9e5; }
 
     /* ── Toutes les données du PDF ── */
     .all-fields { margin: 0 12px 12px; display: flex; flex-direction: column; gap: 10px; }
     .field-group {
       background: #fff;
-      border: 1px solid #e2e8f0;
+      border: 1px solid #d5dcea;
       border-radius: 8px;
       padding: 10px;
     }
-    .field-group h4 { font-size: 12px; margin-bottom: 8px; color: #334155; }
+    .field-group h4 { font-size: 12px; margin-bottom: 8px; color: #363b4d; }
     /* Une field-row par sous-enregistrement logique (ex. un contact, une ligne SI) : un
        retour à la ligne garanti entre deux sous-enregistrements, pas juste un flux qui
        s'enroule selon la largeur disponible (cf. rowKeyFor). */
@@ -201,25 +201,25 @@
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: .04em;
-      color: #64748b;
+      color: #6b7085;
     }
     .contacts-pane .btn { align-self: flex-start; }
     .contact-card {
-      border: 1px solid #e2e8f0;
+      border: 1px solid #d5dcea;
       border-radius: 6px;
       padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 6px;
-      background: #f8fafc;
+      background: #f5f6fa;
     }
-    .contact-card-header { font-weight: 600; padding-bottom: 2px; border-bottom: 1px solid #e2e8f0; }
+    .contact-card-header { font-weight: 600; padding-bottom: 2px; border-bottom: 1px solid #d5dcea; }
     .contact-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
     .contact-row .field-item { flex: 1 1 110px; max-width: 200px; }
-    .contact-row-label { font-size: 12px; color: #64748b; flex: 0 0 auto; }
+    .contact-row-label { font-size: 12px; color: #6b7085; flex: 0 0 auto; }
     .contact-checkbox-group { display: flex; align-items: center; gap: 4px; font-size: 12px; cursor: pointer; }
     .contact-grist-card {
-      border: 1px solid #e2e8f0;
+      border: 1px solid #d5dcea;
       border-radius: 6px;
       padding: 8px;
       font-size: 12px;
@@ -237,7 +237,7 @@
       gap: 12px;
       padding: 8px 14px;
       background: #fff;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid #d5dcea;
     }
     .statusbar { flex: 1; font-size: 12px; }
     .statusbar.success { color: #0f5132; }
