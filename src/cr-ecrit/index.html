@@ -142,7 +142,7 @@ grist.onRecord(async rec => {
 });
 
 /* ──────────────────────────────────────────
-   Chargement : tous les écrits passés du candidat de la ligne sélectionnée
+   Chargement : écrits passés du candidat le même jour que la ligne sélectionnée
 ────────────────────────────────────────── */
 async function loadData(examId) {
   const [ecrits, candidats, programmes, qualifs, entreprises, contacts, sessions, centres] = await Promise.all([
@@ -171,12 +171,18 @@ async function loadData(examId) {
     email:  String(candidats.Courriel[ci]   || '').trim(),
   } : null;
 
+  // Le CR ne regroupe que les écrits du candidat passés le même jour (heure de Paris)
+  // que la ligne sélectionnée, pas tout son historique.
+  const jourParis = ts => ts ? new Date(ts * 1000).toLocaleDateString('fr-CA', { timeZone: 'Europe/Paris' }) : '';
+  const jourSel = jourParis(ecrits.date_heure[sel] || 0);
+
   const nowSec = Date.now() / 1000;
   const lignes = [];
   let aVenir = 0;
   for (let k = 0; k < ecrits.id.length; k++) {
     if (!candId || ecrits.Candidat[k] !== candId) continue;
     const ts = ecrits.date_heure[k] || 0;
+    if (!jourSel || jourParis(ts) !== jourSel) continue;
     // Même règle que la colonne Examen_passe ($date_heure < NOW()), recalculée ici
     // pour ne pas dépendre du rafraîchissement de NOW() côté Grist.
     if (!ts || ts >= nowSec) { aVenir++; continue; }
@@ -248,7 +254,7 @@ function buildCR(d) {
 
   if (!d.candidat)              errors.push('Candidat manquant.');
   else if (!d.candidat.email)   errors.push('E-mail du candidat manquant.');
-  if (!d.examens.length)        errors.push('Aucun examen écrit passé pour ce candidat.');
+  if (!d.examens.length)        errors.push('Aucun examen écrit passé ce jour-là pour ce candidat (date manquante ou examen à venir).');
   if (d.examens.some(e => !e.code)) errors.push('Qualification manquante sur au moins un examen.');
   if (d.examens.some(e => !e.programme)) warnings.push('Programme manquant sur au moins un examen.');
   const nonCorriges = d.examens.filter(e => !mention(e.resultat)).length;
@@ -261,7 +267,7 @@ function buildCR(d) {
   else if (d.responsables.some(r => !r.email))
     warnings.push('Un responsable examens n’a pas d’e-mail — il ne sera pas en copie.');
   if (d.aVenir)
-    infos.push(`${d.aVenir} examen(s) écrit(s) pas encore passé(s) pour ce candidat — non inclus dans le CR.`);
+    infos.push(`${d.aVenir} examen(s) écrit(s) pas encore passé(s) ce jour-là pour ce candidat — non inclus dans le CR.`);
   if (d.dateEnvoye && !d.isSent)
     infos.push('Le CR a changé depuis le dernier envoi (examen ajouté, modifié ou résultat saisi) : le renvoi contiendra l’ensemble des examens.');
 
