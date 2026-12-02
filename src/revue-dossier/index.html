@@ -202,6 +202,8 @@ const CHECKLIST_TRANSFERT = [
 // Pages du document vers lesquelles la fiche renvoie
 const PAGES = { tem400: 81, plan: 87, odm: 89, lis: 72 };
 const SECTION_LIS = 341;    // section LIS-12 de la page 72 (lien vers le certificat)
+const SECTION_PLAN = 387;   // liste « Évaluations » de la page Plan d'évaluation (le widget y est lié) : r<id> ouvre la bonne évaluation
+const SECTION_ODM = 391;    // idem pour la page Ordres de mission
 const SECTION_TEM400 = 365; // section du widget TEM-400 sur la page 81 (pour ouvrir la bonne demande)
 
 // ── Fiche mission (reprise fidèle de src/planning-missions, onglet « 2 · Fiche mission ») ──
@@ -862,11 +864,21 @@ function panneau(j) {
     }).join('');
     const sansCH = !D.chs.length && D.evalsLiees.length
       ? `<table class="liste">${D.evalsLiees.map(e => `<tr><td>${esc(e.Libelle)}</td><td><span class="pastille encours">${esc(e.Statut || '')}</span>${ligneBlocage(e)}</td></tr>`).join('')}</table>` : '';
-    const lp = pageLink(PAGES.plan), lo = pageLink(PAGES.odm);
+    // Un lien par évaluation, qui ouvre directement le plan / l'ordre de mission de cette évaluation.
+    const liens = D.evalsLiees.length
+      ? D.evalsLiees.map(e => {
+          const lp = pageLink(PAGES.plan, `#a1.s${SECTION_PLAN}.r${e.id}`), lo = pageLink(PAGES.odm, `#a1.s${SECTION_ODM}.r${e.id}`);
+          const nom = D.evalsLiees.length > 1 ? ` <span class="info">(${esc(e.Libelle || 'Évaluation ' + e.id)})</span>` : '';
+          return `<div class="ligne">${lp ? `<a class="lien" href="${esc(lp)}" target="_blank" rel="noopener">Plan d'évaluation ↗</a>
+              <a class="lien" href="${esc(lp)}" target="_blank" rel="noopener" title="Même page : cliquer sur « Stratégie » dans la barre du widget">Stratégie d'évaluation ↗</a>` : ''}
+            ${lo ? `<a class="lien" href="${esc(lo)}" target="_blank" rel="noopener">Ordres de mission ↗</a>` : ''}${nom}</div>`;
+        }).join('')
+      : (() => { const lp = pageLink(PAGES.plan), lo = pageLink(PAGES.odm);
+          return `<div class="ligne">${lp ? `<a class="lien" href="${esc(lp)}" target="_blank" rel="noopener">Plan d'évaluation ↗</a>` : ''}
+            ${lo ? `<a class="lien" href="${esc(lo)}" target="_blank" rel="noopener">Ordres de mission ↗</a>` : ''}</div>`; })();
     return `<div class="livrable"><h3>📄 Évaluation(s), plan d'évaluation, ordres de mission</h3>
       ${lignes ? `<table class="liste">${lignes}</table>` : sansCH || '<div class="info">Aucune prestation : la proposition commerciale doit d’abord être enregistrée dans le TEM-400.</div>'}
-      <div class="ligne">${lp ? `<a class="lien" href="${esc(lp)}" target="_blank" rel="noopener">Plan d'évaluation ↗</a>` : ''}
-        ${lo ? `<a class="lien" href="${esc(lo)}" target="_blank" rel="noopener">Ordres de mission ↗</a>` : ''}</div>
+      ${liens}
     </div>`;
   }
   if (j === 'Réalisation et rapport') {
