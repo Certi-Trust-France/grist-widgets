@@ -638,7 +638,7 @@ function ficheMission(evId) {
     </div>
   </div>`;
 
-  return `${fmJalonsMission(evId)}<div class="fm-cartes">${!gens.length ? `<p class="info" style="width:100%">Aucun jour n’est encore bloqué pour cette évaluation.</p>` : ''}${cartes}${carteAjout}</div>`;
+  return `<div class="fm-cartes">${!gens.length ? `<p class="info" style="width:100%">Aucun jour n’est encore bloqué pour cette évaluation.</p>` : ''}${cartes}${carteAjout}</div>`;
 }
 
 // Bascule le statut de l'évaluation entre « à planifier » et « En cours » selon qu'elle a des jours
