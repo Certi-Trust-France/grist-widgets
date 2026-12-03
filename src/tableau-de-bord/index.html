@@ -173,7 +173,7 @@
 grist.ready({ requiredAccess: 'full' });
 
 const TABLES = ['Evaluations', 'Unites_d_oeuvre', 'Examens_ecrits', 'Examens_oraux', 'Propositions_prestation',
-  'Evaluateurs', 'Entreprises', 'Programmes'];
+  'Evaluateurs', 'Entreprises', 'Programmes', 'Propositions_commerciales'];
 const J = 86400;
 const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -578,6 +578,31 @@ function rendre() {
           <td class="n">${esc(euros(x.montant))}</td><td class="n">${margeTxt(x.marge)}</td></tr>`;
       }).join('')}</table>${K.enCours.length > 10 ? `<div class="sous" style="margin-top:6px">+ ${K.enCours.length - 10} autres évaluations en cours</div>` : ''}`
       : '<div class="vide">Aucune évaluation en cours pour ces filtres.</div>'}
+  </section>`;
+
+  // Budget : propositions commerciales (page « Propositions_commerciales »). « À facturer » = évaluations cochées « à facturer »
+  const pcs = DB.Propositions_commerciales.filter(p => okClient(p.Entreprise) && (!etat.prog || liste(p.Programmes).some(okProg)));
+  const ORDRE_STATUTS = ['Brouillon', 'Envoyée', 'Signée', 'En cours', 'Facturée', 'Annulée'];
+  const parStatut = ORDRE_STATUTS.map(s => {
+    const l = pcs.filter(p => p.Statut === s);
+    return { s, n: l.length, ht: l.reduce((a, p) => a + num(p.Montant_HT), 0), fact: l.reduce((a, p) => a + num(p.Deja_facture), 0) };
+  }).filter(x => x.n);
+  const actives = pcs.filter(p => !['Brouillon', 'Envoyée', 'Annulée'].includes(p.Statut));
+  const aFacturer = actives.reduce((a, p) => a + num(p.Montant_a_facturer), 0);
+  const nbAFacturer = actives.filter(p => num(p.Evals_a_facturer) > 0).length;
+  const budgetSigne = actives.reduce((a, p) => a + num(p.Montant_HT), 0);
+  const budgetFacture = actives.reduce((a, p) => a + num(p.Deja_facture), 0);
+  const margeBudget = actives.reduce((a, p) => a + num(p.Marge), 0);
+  h += `<section class="carte s12"><h2>Budget</h2><div class="sous">Propositions commerciales signées ou en cours · « à facturer » = évaluations cochées « à facturer » pas encore facturées</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0">
+      ${tuile('Signé / en cours', euros(budgetSigne), `${actives.length} propositions`)}
+      ${tuile('À facturer', euros(aFacturer), `${nbAFacturer} proposition(s) mise(s) en facturation`)}
+      ${tuile('Déjà facturé', euros(budgetFacture), 'saisi sur la proposition')}
+      ${tuile('Marge', euros(margeBudget), `${pct(budgetSigne ? margeBudget / budgetSigne : NaN)} du montant`)}
+    </div>
+    <table><tr><th>Statut</th><th class="n">Nombre</th><th class="n">Montant HT</th><th class="n">Déjà facturé</th></tr>
+    ${parStatut.map(x => `<tr><td>${esc(x.s)}</td><td class="n">${x.n}</td><td class="n">${esc(euros(x.ht, false))}</td><td class="n">${esc(euros(x.fact, false))}</td></tr>`).join('')}
+    </table>
   </section>`;
 
   // Rangée 4 : charge des évaluateurs + points d'attention
