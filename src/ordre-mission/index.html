@@ -751,7 +751,7 @@ function chargePlanning() {
 // Équipe = équipe du plan d'évaluation (modifiable dans le plan), plus toute personne positionnée au planning.
 function equipeOdm() {
   const l = clone(P.equipe || ctx.equipe || []).filter(m => !vide(m.nom) || !vide(m.tri));
-  for (const t of Object.keys(ctx.chargeUo || {})) if (!l.some(m => norm(m.tri) === norm(t))) {
+  for (const t of Object.keys(ctx.chargeUo || {})) if (!l.some(m => norm(m.tri) === norm(t) || norm(m.nom) === norm(t))) {   // sans trigramme, la charge est indexée par le nom
     const e = evParTri(t); l.push({ nom: nomEval(e) || t, tri: t, tel: (e && e.Evaluateur_Telephone) || '', mail: (e && e.Evaluateur_Courriel) || '' });
   }
   return l;
