@@ -111,18 +111,37 @@
       padding: 8px 16px; border-radius: 6px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,.18);
       opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 10; }
     .toast.show { opacity: 1; transform: translate(-50%, 0); }
-    /* Mail d'information : aperçu modal */
-    .ov { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
-    .ov-box { background: #fff; color: #262b38; width: min(900px, 96vw); max-height: 92vh; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
-    .ov-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #32406c; color: #fff; font-weight: 600; border-radius: 8px 8px 0 0; }
-    .ov-opts { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px; border-bottom: 1px solid #d5dcea; font-size: 12px; }
-    .ov-opts label { display: flex; align-items: center; gap: 4px; cursor: pointer; }
-    .ov-prev { overflow: auto; padding: 12px 16px; flex: 1; background: #fff; }
-    .ov-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid #d5dcea; }
-    .ov-foot .statusbar { flex: 1; }
-    .ov-dest { padding-top: 0; }
-    .ov-dest label { flex: 1 1 240px; display: flex; align-items: center; gap: 6px; }
-    .ov-dest input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #d4d9e5; border-radius: 4px; font: inherit; color: #262b38; background: #fff; }
+    /* Export PDF : le document est composé dans #print-area puis imprimé (« Enregistrer au format PDF »). */
+    #print-area { display: none; }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm 10mm; }
+      html, body { height: auto; overflow: visible; display: block; background: #fff; }
+      body > *:not(#print-area) { display: none !important; }
+      #print-area { display: block; }
+    }
+    .pdf { font-family: Arial, Helvetica, sans-serif; font-size: 9.5px; color: #262b38; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .pdf h1 { font-size: 16px; color: #32406c; margin: 0 0 4px; }
+    .pdf h2 { font-size: 11.5px; color: #fff; background: #32406c; margin: 12px 0 4px; padding: 3px 6px; break-after: avoid; }
+    .pdf .meta { margin: 0 0 2px; color: #4a5064; }
+    .pdf .note { margin: 3px 0; color: #4a5064; font-style: italic; }
+    .pdf table { border-collapse: collapse; width: 100%; margin: 0 0 4px; }
+    .pdf thead { display: table-header-group; }
+    .pdf tr { break-inside: avoid; }
+    .pdf th, .pdf td { border: 1px solid #d4d9e5; padding: 2px 4px; text-align: left; vertical-align: top; }
+    .pdf th { background: #edf0f6; color: #32406c; font-size: 9px; }
+    .pdf td.num, .pdf th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .pdf td.c, .pdf th.c { text-align: center; }
+    .pdf tr.prest td { background: #32406c; color: #fff; font-weight: bold; }
+    .pdf tr.lot td { background: #d4d9e5; color: #32406c; font-weight: bold; }
+    .pdf tr.off td { color: #a3a7b2; text-decoration: line-through; }
+    .pdf tr.part td { color: #6b7085; font-style: italic; }
+    .pdf tr.tot td { font-weight: bold; border-top: 2px solid #32406c; background: #edf0f6; }
+    .pdf td.modif { background: #fef3c7; font-weight: bold; }
+    .pdf ul { margin: 0; padding-left: 16px; }
+    .pdf li.bloquant { color: #b91c1c; }
+    .pdf li.verifier { color: #92400e; }
+    .pdf .justif { white-space: pre-wrap; border: 1px solid #d4d9e5; padding: 6px; }
+    .pdf .pied { margin-top: 10px; color: #a3a7b2; font-size: 8.5px; }
     textarea.json { width: 100%; min-height: 160px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
   </style>
 </head>
@@ -147,30 +166,14 @@
   <button id="btn-save" class="btn btn-primary">Enregistrer</button>
 </div>
 
-<div id="mail-ov" class="ov" style="display:none">
-  <div class="ov-box" role="dialog" aria-label="Mail d'information">
-    <div class="ov-head"><span>✉ Mail d'information (interne)</span><span class="spacer"></span><button id="mail-close" class="btn btn-light">✕</button></div>
-    <div id="mail-opts" class="ov-opts"></div>
-    <div class="ov-opts ov-dest">
-      <label>À <input id="mail-to" type="text" placeholder="adresse1@…, adresse2@…" spellcheck="false"></label>
-      <label>Cc <input id="mail-cc" type="text" placeholder="facultatif" spellcheck="false"></label>
-    </div>
-    <div id="mail-prev" class="ov-prev"></div>
-    <div class="ov-foot">
-      <span id="mail-status" class="statusbar"></span>
-      <button id="mail-copy" class="btn btn-light">Copier pour le mail</button>
-      <button id="mail-send" class="btn btn-primary" title="Copie le récapitulatif et ouvre un nouveau mail dans ta messagerie (expéditeur : ton compte)">✉ Ouvrir dans ma messagerie</button>
-      <button id="mail-save" class="btn btn-success">Enregistrer dans la proposition</button>
-    </div>
-  </div>
-</div>
+<div id="print-area"></div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <div id="footer" class="footer">
   <span id="status" class="statusbar"></span>
   <button id="btn-copy-text" class="btn btn-grey" disabled>Copier le devis (texte)</button>
-  <button id="btn-mail" class="btn btn-grey" disabled title="Récapitulatif mis en forme à coller dans un mail interne">✉ Mail d'information</button>
+  <button id="btn-pdf" class="btn btn-grey" disabled title="Exporter tout le calcul détaillé en PDF (fenêtre d’impression : « Enregistrer au format PDF »)">📄 Export PDF</button>
   <button id="btn-copy-json" class="btn btn-grey" disabled title="Json_client : proposition commerciale à envoyer à CPQ">Copier le Json_client (CPQ)</button>
   <button id="btn-draft" class="btn btn-grey" disabled title="Conserver la saisie sans numéroter la proposition">Enregistrer le brouillon</button>
   <button id="btn-update" class="btn btn-primary" style="display:none" disabled>Enregistrer les modifications</button>
@@ -323,13 +326,7 @@ $('btn-del-prop').addEventListener('click', () => supprimerProposition());
 $('btn-copy-text').addEventListener('click', e => copier(texteDevis(), 'Devis copié dans le presse-papiers.', e.currentTarget));
 $('btn-copy-json').addEventListener('click', e => copier(JSON.stringify(jsonClient(), null, 2), 'Json_client copié dans le presse-papiers.', e.currentTarget));
 $('btn-create').addEventListener('click', validerProposition);
-$('btn-mail').addEventListener('click', ouvrirMail);
-$('mail-close').addEventListener('click', fermerMail);
-$('mail-ov').addEventListener('click', e => { if (e.target.id === 'mail-ov') fermerMail(); });
-$('mail-copy').addEventListener('click', copierMail);
-$('mail-send').addEventListener('click', envoyerMail);
-['mail-to', 'mail-cc'].forEach(id => $(id).addEventListener('change', sauverDest));
-$('mail-save').addEventListener('click', enregistrerMail);
+$('btn-pdf').addEventListener('click', exporterPdf);
 $('btn-draft').addEventListener('click', enregistrerBrouillon);
 $('btn-update').addEventListener('click', enregistrerProposition);
 
@@ -1070,7 +1067,7 @@ function majBoutons() {
   const ok = !!(resultat && resultat.prestations.length && !resultat.ctrl.some(c => c.niveau === 'bloquant'));
   $('btn-copy-text').disabled = !ok;
   $('btn-copy-json').disabled = !ok;
-  $('btn-mail').disabled = !ok;
+  $('btn-pdf').disabled = !ok;
   const brouillon = estBrouillon();
   // Un brouillon s'enregistre même incomplet (contrôles bloquants, code entreprise manquant)
   $('btn-draft').style.display = brouillon ? '' : 'none';
@@ -1239,225 +1236,138 @@ function texteDevis() {
 }
 
 /* ──────────────────────────────────────────
-   Mail d'information (interne) : aperçu mis en forme, copié dans le presse-papiers
-   (HTML + texte) et enregistré dans Propositions_prestation.visualisation_mail
-   (texte Markdown, une copie par CH de la proposition).
+   Export PDF : tout le calcul (entrées, paramètres appliqués, devis détaillé par rôle,
+   proposition commerciale, justification) composé dans #print-area puis imprimé.
+   L'impression depuis l'iframe Grist n'imprime que le widget ; choisir « Enregistrer au format PDF ».
 ────────────────────────────────────────── */
-const COL_MAIL = 'visualisation_mail';
-const MAIL_OPTS = [
-  { id: 'entete', lib: 'En-tête (client, TEM-404, statut)', def: true },
-  { id: 'montants', lib: 'Montants (TJM, brut, remise, net)', def: true },
-  { id: 'lotsPL', lib: 'Lots de la proposition (facturation)', def: true },
-  { id: 'lots', lib: 'Détail par lot de chaque prestation', def: true },
-  { id: 'uos', lib: "Unités d'œuvre", def: false },
-  { id: 'roles', lib: 'Répartition par rôle', def: false },
-  { id: 'justif', lib: 'Justification', def: true },
-];
-let mailOpts = null;
-function lireMailOpts() {
-  let o = {};
-  try { o = JSON.parse(localStorage.getItem('tem400-mail-opts') || '{}') || {}; } catch { o = {}; }
-  return Object.fromEntries(MAIL_OPTS.map(m => [m.id, typeof o[m.id] === 'boolean' ? o[m.id] : m.def]));
-}
-const statutMail = () => etat.source ? (etat.source.statut || BROUILLON) : 'non enregistrée';
-const rolesUo = u => ROLES.filter(r => u.ja[r.id] > 0).map(r => `${r.lib} ${JH.format(u.ja[r.id])}`).join(', ');
-const lignesMail = (l, o) => o.uos ? uosFacturees(l) : [];
-// Lots de la proposition commerciale : le n-ième lot regroupe les n-ièmes lots des prestations (comme le Json_client).
-const lotsMail = () => lotsRegroupes().filter(g => g.JH > 0);
-const jhLot = g => `${JH.format(g.JH)}${g.JH_offerts ? ` (dont ${JH.format(g.JH_offerts)} offerts)` : ''}`;
+const ouiNon = b => b ? '✓' : '';
 
-function mailHtml(o) {
-  const res = resultat, lib = libelles(res), ent = data.entreprises.get(etat.entrepriseId);
-  const td = 'padding:4px 8px;border:1px solid #d4d9e5;vertical-align:top;';
-  const num = td + 'text-align:right;white-space:nowrap;';
-  const th = 'padding:5px 8px;border:1px solid #32406c;background:#32406c;color:#ffffff;text-align:left;';
-  const ncol = 2 + (o.montants ? 3 : 0);
-  let h = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#262b38;">';
-  h += `<p style="font-size:16px;font-weight:bold;color:#32406c;margin:0 0 6px;">Proposition commerciale ${esc(lib.pl)}</p>`;
-  if (o.entete) h += `<p style="margin:0 0 10px;">Client : <b>${esc(ent?.Denomination)}</b> — TEM-404 ${esc(etat.numTem)} — statut : ${esc(statutMail())} — ${frDate(today())}</p>`;
-  h += '<table style="border-collapse:collapse;font-size:13px;margin:0 0 10px;">';
-  h += `<tr><th style="${th}">Prestation</th><th style="${th}text-align:right;">J.h</th>`
-    + (o.montants ? `<th style="${th}text-align:right;">Brut HT</th><th style="${th}text-align:right;">Remise</th><th style="${th}text-align:right;">Net HT</th>` : '') + '</tr>';
+function pdfHtml() {
+  const res = resultat, P = res.P, lib = libelles(res), ent = data.entreprises.get(etat.entrepriseId);
+  const statut = etat.source ? (etat.source.statut || BROUILLON) : 'non enregistrée';
+  const progs = PROGS.filter(p => etat.programmes[p.code].retenu);
+  let h = '<div class="pdf">';
+
+  h += `<h1>Calcul de charge — ${esc(lib.pl)}</h1>`;
+  h += `<p class="meta">Client : <b>${esc(ent?.Denomination)}</b>${ent?.code ? ` (${esc(ent.code)})` : ''} — TEM-404 ${esc(etat.numTem)} — statut : ${esc(statut)}</p>`;
+  h += `<p class="meta">Export du ${esc(fmtDateHeure(new Date().toISOString()))} — paramètres en vigueur depuis le ${frDate(P?.debut)}`
+    + `${etat.source?.dateCreation ? ` — proposition créée le ${esc(fmtDateHeure(etat.source.dateCreation))}` : ''}`
+    + `${etat.source?.dateModification ? `, modifiée le ${esc(fmtDateHeure(etat.source.dateModification))}` : ''}</p>`;
+  if (!etat.source?.libelle) h += '<p class="note">Numéros CH / PL provisoires : ils sont attribués définitivement à la validation.</p>';
+
+  // 1. Programmes et portées
+  h += '<h2>1. Programmes et portées</h2><table><thead><tr><th>Programme</th><th>Version</th><th>Demandé</th><th>Retenu</th><th>Type</th><th>Niveau</th><th>Portées retenues</th></tr></thead><tbody>';
+  for (const p of PROGS) {
+    const e = etat.programmes[p.code];
+    if (!e.demande && !e.retenu) continue;
+    const port = p.portees.map(([, c]) => c).filter(c => etat.portees[p.code][c]).join(', ');
+    h += `<tr><td><b>${p.nom}</b></td><td>${esc(e.version || p.sansVersion)}</td><td class="c">${ouiNon(e.demande)}</td><td class="c">${ouiNon(e.retenu)}</td>`
+      + `<td>${esc(e.type)}</td><td>${esc(e.niveau)}</td><td>${e.retenu ? esc(port) : ''}</td></tr>`;
+  }
+  h += '</tbody></table>';
+  if (res.principal) h += `<p class="note">Programme principal (porte les UO communes et partagées) : ${res.principal.nom}.</p>`;
+
+  // 2. Sites
+  h += '<h2>2. Sites évalués (sécurité physique)</h2>';
+  if (!etat.sites.length) h += '<p class="note">Aucun site dans le TEM-404.</p>';
+  else {
+    h += `<table><thead><tr><th>Site</th><th class="c">Nouveau</th>${progs.map(p => `<th class="c">${p.nom}<br>${res.sel[p.code] ? `${res.sel[p.code].sites.size}/${res.sel[p.code].requis} requis` : ''}</th>`).join('')}</tr></thead><tbody>`;
+    for (const s of etat.sites) {
+      h += `<tr><td>${s.n}. ${esc(s.nom)}</td><td class="c">${ouiNon(s.nouveau)}</td>`
+        + progs.map(p => `<td class="c">${res.sel[p.code]?.sites.has(s.n) ? '✓' : ''}${s.progs[p.code] ? '' : ' *'}</td>`).join('') + '</tr>';
+    }
+    h += '</tbody></table><p class="note">* site non rattaché au programme dans le TEM-404.</p>';
+  }
+
+  // 3. Paramètres et coefficients appliqués
+  h += '<h2>3. Paramètres et coefficients appliqués</h2><table><thead><tr><th>Modulateur</th><th>Choix</th><th class="num">Effet</th></tr></thead><tbody>';
+  for (const m of MODULATEURS) {
+    const eff = parseNum(P?.modulateurs?.[m.id]?.[etat.modulateurs[m.id]]);
+    h += `<tr><td>${esc(m.lib)}</td><td>${esc(etat.modulateurs[m.id])}</td><td class="num">${eff === null ? '?' : (eff > 0 ? '+' : '') + fmtNum(eff) + ' %'}</td></tr>`;
+  }
+  h += `<tr><td colspan="2">Moyenne des effets (bornée entre ${fmtNum(parseNum(P?.bornes?.min))} % et ${fmtNum(parseNum(P?.bornes?.max))} %)</td><td class="num">${fmtNum(r2(res.moy * 100) / 100)} %</td></tr>`;
+  h += `<tr class="tot"><td colspan="2">Coefficient modulateurs (R)</td><td class="num">${fmtNum(r2(res.coefMod * 10000) / 10000)}</td></tr>`;
+  h += '</tbody></table>';
+  h += '<table><thead><tr><th>Prestation</th><th>Type</th><th class="num">Coefficient de couverture (Y)</th></tr></thead><tbody>';
+  for (const x of res.prestations) h += `<tr><td>${x.prog.nom}</td><td>${esc(x.e.type)}</td><td class="num">${fmtNum(r2(parseNum(P?.couverture?.[x.e.type]) * 10000) / 10000)}</td></tr>`;
+  h += `<tr><td colspan="2">UO partagées : couverture la plus faible des prestations</td><td class="num">${fmtNum(r2(res.couvMin * 10000) / 10000)}</td></tr>`;
+  h += `<tr class="tot"><td colspan="2">TJM</td><td class="num">${EUR.format(res.tjm)} HT</td></tr></tbody></table>`;
+  h += '<p class="note">Règle : JA d’un rôle = valeur de base × coefficient modulateurs (si R) × coefficient de couverture (si Y), arrondi au 0,05. '
+    + 'Les valeurs « Élevé » remplacent la base pour les UO métier quand le niveau est Élevé. JH de l’UO = somme des JA.</p>';
+
+  // 4. Contrôles
+  h += '<h2>4. Contrôles</h2>';
+  h += res.ctrl.length
+    ? `<ul>${res.ctrl.map(c => `<li class="${c.niveau}">${c.niveau === 'bloquant' ? '[BLOQUANT] ' : c.niveau === 'verifier' ? '[VÉRIFIER] ' : ''}${esc(c.msg)}</li>`).join('')}</ul>`
+    : '<p class="note">Aucune anomalie détectée.</p>';
+
+  // 5. Devis détaillé
+  const ncol = ROLES.length;
+  h += '<h2>5. Devis détaillé — unités d’œuvre et jours-auditeur par rôle</h2>';
+  h += `<table><thead><tr><th>Unité d’œuvre</th><th class="c" title="Modulateurs">R</th><th class="c" title="Couverture">Y</th>${ROLES.map(r => `<th class="num">${r.lib}</th>`).join('')}<th class="num">JH</th><th>Remarque</th></tr></thead><tbody>`;
+  let nbModif = 0;
   for (const [i, x] of res.prestations.entries()) {
-    h += `<tr style="background:#edf0f6;"><td style="${td}"><b>${esc(lib.ch[i])}</b><br><span style="color:#4a5064;">${esc(x.prog.nom)} — ${esc(x.e.type)} ${esc(x.e.niveau)}</span></td>`
-      + `<td style="${num}"><b>${JH.format(x.jh)}</b>${x.jhOffert ? `<br><span style="color:#4a5064;">dont ${JH.format(x.jhOffert)} offerts</span>` : ''}</td>`
-      + (o.montants ? `<td style="${num}">${EUR2.format(x.htBrut)}</td><td style="${num}">${x.reduction ? `${x.reduction} % (${EUR2.format(x.remise)})` : '—'}</td><td style="${num}"><b>${EUR2.format(x.ht)}</b></td>` : '') + '</tr>';
-    if (!o.lots && !o.uos) continue;
+    h += `<tr class="prest"><td>${esc(lib.ch[i])} — ${x.prog.nom} ${esc(x.e.type)} ${esc(x.e.niveau)}</td><td></td><td></td>${ROLES.map(r => `<td class="num">${JH.format(x.parRole[r.id])}</td>`).join('')}<td class="num">${JH.format(x.jh)}</td><td></td></tr>`;
     for (const l of x.lots) {
-      if (!l.jh && !l.uos.some(u => u.partagee && u.appl)) continue;
-      if (o.lots) h += `<tr><td style="${td}padding-left:20px;">${esc(l.lot.lib)}</td><td style="${num}">${JH.format(l.jh)}</td>` + (o.montants ? `<td style="${td}" colspan="3"></td>` : '') + '</tr>';
-      for (const u of lignesMail(l, o)) {
-        const det = [o.roles && rolesUo(u), u.offerte && 'offerte', u.partagee && `comptée sur ${u.partagee}`].filter(Boolean).join(' — ');
-        h += `<tr><td style="${td}padding-left:${o.lots ? 36 : 20}px;color:#363b4d;">${esc(u.lib)}${det ? `<br><span style="color:#6b7085;font-size:12px;">${esc(det)}</span>` : ''}</td>`
-          + `<td style="${num}color:#363b4d;">${JH.format(u.jh)}</td>` + (o.montants ? `<td style="${td}" colspan="3"></td>` : '') + '</tr>';
+      if (!l.uos.length) continue;
+      h += `<tr class="lot"><td colspan="${3 + ncol}">${esc(l.lot.lib)}</td><td class="num">${JH.format(l.jh)}</td><td></td></tr>`;
+      for (const u of l.uos) {
+        const f = P?.lignes?.[u.ligne.id] || {};
+        const rq = [!u.appl && 'non applicable', u.offerte && 'offerte', u.partagee && `comptée sur ${u.partagee}`].filter(Boolean).join(' — ');
+        const cls = !u.appl ? 'off' : u.partagee ? 'part' : '';
+        h += `<tr class="${cls}"><td>${esc(u.lib)}</td><td class="c">${ouiNon(f.R)}</td><td class="c">${ouiNon(f.Y)}</td>`
+          + ROLES.map(r => {
+            if (u.modif[r.id]) nbModif++;
+            return u.modif[r.id]
+              ? `<td class="num modif">${JH.format(u.ja[r.id])}<br><span style="font-weight:normal">calc. ${JH.format(u.jaCalc[r.id])}</span></td>`
+              : `<td class="num">${u.ja[r.id] ? JH.format(u.ja[r.id]) : ''}</td>`;
+          }).join('')
+          + `<td class="num">${JH.format(u.jh)}</td><td>${esc(rq)}</td></tr>`;
       }
     }
   }
-  h += `<tr style="background:#32406c;color:#ffffff;font-weight:bold;"><td style="${td}border-color:#32406c;">Total</td><td style="${num}border-color:#32406c;">${JH.format(res.tot.jh)}</td>`
-    + (o.montants ? `<td style="${num}border-color:#32406c;">${EUR2.format(res.tot.htBrut)}</td><td style="${num}border-color:#32406c;">${res.tot.remise ? EUR2.format(res.tot.remise) : '—'}</td><td style="${num}border-color:#32406c;">${EUR2.format(res.tot.ht)}</td>` : '') + '</tr>';
-  h += '</table>';
-  if (o.lotsPL) {
-    h += '<p style="font-weight:bold;color:#32406c;margin:12px 0 4px;">Lots de la proposition commerciale</p>';
-    h += '<table style="border-collapse:collapse;font-size:13px;margin:0 0 10px;">';
-    h += `<tr><th style="${th}">Lot</th><th style="${th}text-align:right;">J.h</th>`
-      + (o.montants ? `<th style="${th}text-align:right;">Brut HT</th><th style="${th}text-align:right;">Remise</th><th style="${th}text-align:right;">Net HT</th>` : '') + '</tr>';
-    for (const g of lotsMail()) {
-      h += `<tr><td style="${td}">${esc(g.lot.lib)}</td><td style="${num}">${jhLot(g)}</td>`
-        + (o.montants ? `<td style="${num}">${EUR2.format(g.HT_brut)}</td><td style="${num}">${g.remise ? EUR2.format(g.remise) : '—'}</td><td style="${num}"><b>${EUR2.format(g.HT)}</b></td>` : '') + '</tr>';
-    }
-    h += '</table>';
+  h += `<tr class="tot"><td>Total</td><td></td><td></td>${ROLES.map(r => `<td class="num">${JH.format(res.tot.parRole[r.id])}</td>`).join('')}<td class="num">${JH.format(res.tot.jh)}</td><td></td></tr>`;
+  h += '</tbody></table>';
+  h += `<p class="note">${ROLES.map(r => `${r.lib} = ${esc(r.titre)}`).join(' · ')}.${nbModif ? ' Cases surlignées : JA modifié à la main (valeur calculée en dessous).' : ''}</p>`;
+
+  // 6. Proposition commerciale
+  h += '<h2>6. Proposition commerciale</h2><table><thead><tr><th>Charge par prestation (CH)</th><th class="num">JH</th><th class="num">Offerts</th><th class="num">Brut HT</th><th class="num">Remise</th><th class="num">Net HT</th></tr></thead><tbody>';
+  for (const [i, x] of res.prestations.entries()) {
+    h += `<tr><td>${esc(lib.ch[i])}</td><td class="num">${JH.format(x.jh)}</td><td class="num">${x.jhOffert ? JH.format(x.jhOffert) : ''}</td><td class="num">${EUR2.format(x.htBrut)}</td>`
+      + `<td class="num">${x.reduction ? `${x.reduction} % (− ${EUR2.format(x.remise)})` : '—'}</td><td class="num"><b>${EUR2.format(x.ht)}</b></td></tr>`;
   }
-  if (o.montants) h += `<p style="margin:0 0 10px;color:#4a5064;">TJM appliqué : ${EUR.format(res.tjm)} HT</p>`;
-  if (o.justif && (etat.justification || '').trim()) {
-    // La justification générée commence déjà par « Justification : » : son titre n'est pas répété.
-    const j = etat.justification.trim().replace(/^justification\s*:\s*/i, '');
-    h += '<p style="font-weight:bold;color:#32406c;margin:12px 0 4px;">Justification</p>';
-    h += `<p style="margin:0;">${esc(j).replace(/\n/g, '<br>')}</p>`;
+  h += `<tr class="tot"><td>${esc(lib.pl)}</td><td class="num">${JH.format(res.tot.jh)}</td><td class="num">${res.tot.jhOffert ? JH.format(res.tot.jhOffert) : ''}</td><td class="num">${EUR2.format(res.tot.htBrut)}</td>`
+    + `<td class="num">${res.tot.remise ? '− ' + EUR2.format(res.tot.remise) : '—'}</td><td class="num">${EUR2.format(res.tot.ht)}</td></tr></tbody></table>`;
+  h += '<table><thead><tr><th>Lot de la proposition (facturation)</th><th class="num">JH</th><th class="num">Offerts</th><th class="num">Brut HT</th><th class="num">Remise</th><th class="num">Net HT</th></tr></thead><tbody>';
+  for (const g of lotsRegroupes()) {
+    h += `<tr><td>${esc(g.lot.lib)}</td><td class="num">${JH.format(g.JH)}</td><td class="num">${g.JH_offerts ? JH.format(g.JH_offerts) : ''}</td><td class="num">${EUR2.format(g.HT_brut)}</td>`
+      + `<td class="num">${g.remise ? '− ' + EUR2.format(g.remise) : '—'}</td><td class="num">${EUR2.format(g.HT)}</td></tr>`;
   }
+  h += '</tbody></table>';
+  if (etat.commentaires.trim()) h += `<p class="note">Commentaires : ${esc(etat.commentaires.trim())}</p>`;
+
+  // 7. Justification
+  if ((etat.justification || '').trim()) {
+    h += `<h2>7. Justification</h2><div class="justif">${esc(etat.justification.trim().replace(/^justification\s*:\s*/i, ''))}</div>`;
+  }
+
+  h += `<p class="pied">Certi-Trust France — calcul de charge TEM-400 — document interne.</p>`;
   return h + '</div>';
 }
 
-// Même contenu en Markdown : texte brut du presse-papiers et valeur enregistrée dans Grist.
-function mailMarkdown(o) {
-  const res = resultat, lib = libelles(res), ent = data.entreprises.get(etat.entrepriseId);
-  const L = [`**Proposition commerciale ${lib.pl}**`];
-  if (o.entete) L.push('', `Client : **${ent?.Denomination ?? ''}** — TEM-404 ${etat.numTem} — statut : ${statutMail()} — ${frDate(today())}`);
-  L.push('');
-  for (const [i, x] of res.prestations.entries()) {
-    const m = o.montants ? ` — net ${EUR2.format(x.ht)} HT (brut ${EUR2.format(x.htBrut)}${x.reduction ? `, remise ${x.reduction} % soit ${EUR2.format(x.remise)}` : ''})` : '';
-    L.push(`- **${lib.ch[i]}** — ${x.prog.nom} ${x.e.type} ${x.e.niveau} : ${JH.format(x.jh)} j.h${x.jhOffert ? ` (dont ${JH.format(x.jhOffert)} offerts)` : ''}${m}`);
-    if (!o.lots && !o.uos) continue;
-    for (const l of x.lots) {
-      if (!l.jh && !l.uos.some(u => u.partagee && u.appl)) continue;
-      if (o.lots) L.push(`    - ${l.lot.lib} : ${JH.format(l.jh)} j.h`);
-      for (const u of lignesMail(l, o)) {
-        const det = [o.roles && rolesUo(u), u.offerte && 'offerte', u.partagee && `comptée sur ${u.partagee}`].filter(Boolean).join(' — ');
-        L.push(`${o.lots ? '        ' : '    '}- ${u.lib} : ${JH.format(u.jh)} j.h${det ? ` (${det})` : ''}`);
-      }
-    }
-  }
-  if (o.lotsPL) {
-    L.push('', '**Lots de la proposition commerciale**', '');
-    for (const g of lotsMail()) L.push(`- ${g.lot.lib} : ${JH.format(g.JH)} j.h${g.JH_offerts ? ` (dont ${JH.format(g.JH_offerts)} offerts)` : ''}`
-      + (o.montants ? ` — net ${EUR2.format(g.HT)} HT (brut ${EUR2.format(g.HT_brut)}${g.remise ? `, remise ${EUR2.format(g.remise)}` : ''})` : ''));
-  }
-  L.push('', `**Total : ${JH.format(res.tot.jh)} j.h**` + (o.montants ? ` — brut ${EUR2.format(res.tot.htBrut)} HT${res.tot.remise ? ` — remise ${EUR2.format(res.tot.remise)}` : ''} — **net ${EUR2.format(res.tot.ht)} HT**` : ''));
-  if (o.montants) L.push('', `TJM appliqué : ${EUR.format(res.tjm)} HT`);
-  if (o.justif && (etat.justification || '').trim()) L.push('', '**Justification**', '', etat.justification.trim().replace(/^justification\s*:\s*/i, ''));
-  return L.join('\n');
-}
-
-function ouvrirMail() {
+function exporterPdf() {
   if (!resultat?.prestations.length) return;
-  mailOpts = lireMailOpts();
-  $('mail-opts').innerHTML = MAIL_OPTS.map(m =>
-    `<label><input type="checkbox" data-opt="${m.id}"${mailOpts[m.id] ? ' checked' : ''}> ${esc(m.lib)}</label>`).join('');
-  $('mail-opts').querySelectorAll('input').forEach(cb => cb.addEventListener('change', () => {
-    mailOpts[cb.dataset.opt] = cb.checked;
-    try { localStorage.setItem('tem400-mail-opts', JSON.stringify(mailOpts)); } catch { /* stockage indisponible */ }
-    renderMail();
-  }));
-  const dest = lireDest();
-  $('mail-to').value = dest.to || '';
-  $('mail-cc').value = dest.cc || '';
-  $('mail-ov').style.display = '';
-  renderMail();
-}
-
-// Destinataires mémorisés dans ce navigateur (jamais dans le dépôt ni dans le document).
-function lireDest() {
-  try { return JSON.parse(localStorage.getItem('tem400-mail-dest') || '{}') || {}; } catch { return {}; }
-}
-function sauverDest() {
-  try { localStorage.setItem('tem400-mail-dest', JSON.stringify({ to: $('mail-to').value.trim(), cc: $('mail-cc').value.trim() })); } catch { /* stockage indisponible */ }
-}
-function fermerMail() { $('mail-ov').style.display = 'none'; }
-
-// CH de la proposition enregistrée (hors annulées) : là où le mail est conservé.
-const chMail = () => etat.source ? Object.values(etat.source.ch).filter(c => !c.annulee && c.rowId) : [];
-
-function renderMail() {
-  $('mail-prev').innerHTML = mailHtml(mailOpts);
-  const chs = chMail();
-  const colOk = data.ppCols.has(COL_MAIL);
-  $('mail-save').disabled = !chs.length || !colOk;
-  $('mail-save').title = !colOk ? `Colonne ${TABLE_CH}.${COL_MAIL} absente`
-    : !chs.length ? 'Valider ou enregistrer la proposition d’abord (aucune CH)' : `Enregistrer dans ${chs.length} CH`;
-  const st = $('mail-status');
-  st.textContent = !colOk ? `Colonne ${COL_MAIL} absente de ${TABLE_CH} : enregistrement impossible.`
-    : !chs.length ? 'Proposition sans CH (brouillon non numéroté) : copie possible, enregistrement après validation.' : '';
-  st.className = `statusbar ${chs.length && colOk ? '' : 'error'}`;
-}
-
-async function copierMailPP() {
-  const html = mailHtml(mailOpts), texte = mailMarkdown(mailOpts);
-  let ok = false;
+  $('print-area').innerHTML = pdfHtml();
+  // Le titre du document devient le nom de fichier proposé par « Enregistrer au format PDF ».
+  const titre = document.title;
+  document.title = `${libelles(resultat).pl}_calcul_de_charge`.replace(/[\\/:*?"<>|]/g, '-');
+  const fin = () => { document.title = titre; $('print-area').innerHTML = ''; window.removeEventListener('afterprint', fin); };
+  window.addEventListener('afterprint', fin);
   try {
-    await navigator.clipboard.write([new ClipboardItem({
-      'text/html': new Blob([html], { type: 'text/html' }),
-      'text/plain': new Blob([texte], { type: 'text/plain' }),
-    })]);
-    ok = true;
-  } catch {
-    // Repli dans l'iframe Grist : copie de la sélection de l'aperçu (mise en forme conservée).
-    const sel = window.getSelection(), r = document.createRange();
-    r.selectNodeContents($('mail-prev'));
-    sel.removeAllRanges(); sel.addRange(r);
-    try { ok = document.execCommand('copy'); } catch { ok = false; }
-    sel.removeAllRanges();
-  }
-  return ok;
-}
-
-async function copierMail(e) {
-  const ok = await copierMailPP();
-  if (!ok) { $('mail-status').textContent = 'Copie automatique impossible : sélectionner l’aperçu et faire Cmd+C.'; return; }
-  toast('Mail copié : coller dans le message (Cmd+V).');
-  const b = e.currentTarget, lib = b.dataset.lib ||= b.textContent;
-  b.textContent = '✓ Copié';
-  clearTimeout(b._t);
-  b._t = setTimeout(() => { b.textContent = lib; }, 2000);
-}
-
-// Ouvre un nouveau mail dans la messagerie de l'utilisateur (lien mailto) : l'expéditeur est son compte.
-// Un lien mailto ne transporte que du texte brut : le récapitulatif mis en forme est copié, à coller dans le corps.
-async function envoyerMail() {
-  sauverDest();
-  const ok = await copierMailPP();
-  const lib = libelles(resultat), ent = data.entreprises.get(etat.entrepriseId);
-  const objet = `Proposition commerciale ${lib.pl}${ent?.Denomination ? ` — ${ent.Denomination}` : ''}`;
-  const corps = ok ? 'Bonjour,\n\n\n' : `Bonjour,\n\n${mailMarkdown(mailOpts).replace(/\*\*/g, '')}\n`;
-  const adr = v => v.split(/[;,\s]+/).filter(Boolean).map(x => x.replace(/[?&#]/g, '')).join(',');
-  const cc = $('mail-cc').value.trim();
-  let url = `mailto:${adr($('mail-to').value)}?subject=${encodeURIComponent(objet)}`
-    + (cc ? `&cc=${adr(cc)}` : '') + `&body=${encodeURIComponent(corps)}`;
-  if (url.length > 1900) { const i = url.lastIndexOf('%0A', 1900); url = url.slice(0, i > 0 ? i : 1900); }
-  const a = document.createElement('a');
-  a.href = url; a.target = '_blank'; a.rel = 'noopener';
-  document.body.appendChild(a); a.click(); a.remove();
-  $('mail-status').textContent = ok ? 'Mail ouvert : coller le récapitulatif dans le corps (Cmd+V).'
-    : 'Copie impossible : le récapitulatif est mis en texte brut dans le mail.';
-  $('mail-status').className = `statusbar ${ok ? 'ok' : 'error'}`;
-  toast(ok ? 'Messagerie ouverte : Cmd+V pour coller le récapitulatif.' : 'Messagerie ouverte (texte brut).');
-}
-
-async function enregistrerMail() {
-  const chs = chMail();
-  if (!chs.length) return;
-  const lib = libelles(resultat);
-  if (!window.confirm(`Enregistrer ce mail dans ${TABLE_CH}.${COL_MAIL} pour ${chs.length} CH de ${lib.pl} ?\n\nLe contenu précédent de la colonne sera remplacé.`)) return;
-  $('mail-save').disabled = true;
-  try {
-    const texte = `${mailMarkdown(mailOpts)}\n\n_Mail généré le ${fmtDateHeure(new Date().toISOString())}_`;
-    await grist.docApi.applyUserActions([['BulkUpdateRecord', TABLE_CH, chs.map(c => c.rowId), { [COL_MAIL]: chs.map(() => texte) }]]);
-    toast('Mail enregistré dans la proposition.');
-    $('mail-status').textContent = `Enregistré dans ${chs.length} CH.`;
-    $('mail-status').className = 'statusbar ok';
+    window.print();
   } catch (err) {
-    $('mail-status').textContent = `Échec de l’enregistrement : ${err.message || err}`;
-    $('mail-status').className = 'statusbar error';
-  } finally {
-    $('mail-save').disabled = false;
+    fin();
+    setStatus(`Impression impossible : ${err.message || err}`, 'error');
   }
 }
 
