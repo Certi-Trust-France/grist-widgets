@@ -754,7 +754,14 @@ function equipeOdm() {
   for (const t of Object.keys(ctx.chargeUo || {})) if (!l.some(m => norm(m.tri) === norm(t) || norm(m.nom) === norm(t))) {   // sans trigramme, la charge est indexée par le nom
     const e = evParTri(t); l.push({ nom: nomEval(e) || t, tri: t, tel: (e && e.Evaluateur_Telephone) || '', mail: (e && e.Evaluateur_Courriel) || '' });
   }
-  return l;
+  // Une même personne ne doit apparaître qu'une fois (même nom, avec ou sans trigramme) : on fusionne les doublons.
+  const vus = new Map(), res = [];
+  for (const m of l) {
+    const k = norm(m.nom) || norm(m.tri), x = vus.get(k);
+    if (!x) { vus.set(k, m); res.push(m); continue; }
+    for (const c of ['tri', 'tel', 'mail']) if (vide(x[c]) && !vide(m[c])) x[c] = m[c];
+  }
+  return res;
 }
 const odm = () => (P.odm = P.odm || {});
 const sous_ = (k, t) => { const o = odm(); o[k] = o[k] || {}; return t === undefined ? o[k] : (o[k][t] = o[k][t] || {}); };
