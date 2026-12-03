@@ -487,6 +487,44 @@ function calculer() {
   const exam = { ecrits: ecrPer.length, oraux: oraPer.length, reussite: ok + ko ? ok / (ok + ko) : NaN, corriges: ok + ko,
     ca: ecrPer.reduce((s, x) => s + num(x.Montant), 0) + oraPer.reduce((s, x) => s + num(x.Montant), 0) };
 
+  /* Production de la période : jours réalisés par personne (RE, ETA, ETM ; OBS exclus) + examens passés.
+     Chaque UO est étalée sur ses jours ouvrés (lun.–ven., 1,5 j = 1 + 0,5) comme dans le widget planning ;
+     un jour est réalisé s'il est passé (aujourd'hui inclus). */
+  const parPers = new Map();
+  const pers = id => { if (!parPers.has(id)) parPers.set(id, { j: 0, nOra: 0, nEcr: 0, minEx: 0 }); return parPers.get(id); };
+  let jhRealises = 0;
+  for (const u of uos) {
+    const qui = [...new Set([u.RE, ...liste(u.ETA), ...liste(u.ETM)].filter(Boolean))];
+    if (!qui.length || !u.date_debut_incluse || num(u.Jours) <= 0) continue;
+    const jours = num(u.Jours);
+    const poser = (t, w) => {
+      if (t < t1 || t >= t2 || t > now) return;
+      for (const id of qui) pers(id).j += w;
+      jhRealises += w * qui.length;
+    };
+    if (jours < 1) { const wd = new Date(u.date_debut_incluse * 1000).getUTCDay(); if (wd !== 0 && wd !== 6) poser(u.date_debut_incluse, jours); continue; }
+    for (let t = u.date_debut_incluse, compte = 0, garde = 0; compte < jours && garde++ < 500; t += J) {
+      const wd = new Date(t * 1000).getUTCDay();
+      if (wd === 0 || wd === 6) continue;
+      poser(t, Math.min(1, jours - compte)); compte++;
+    }
+  }
+  let ecrSansExaminateur = 0;
+  for (const x of ecrPer) {
+    const qui = new Set([x.Examinateur_1, x.Examinateur_2].filter(Boolean));
+    if (!qui.size) ecrSansExaminateur++;
+    for (const id of qui) { const p = pers(id); p.nEcr++; p.minEx += EXAMENS.correctionEcritMin; }
+  }
+  for (const x of oraPer)
+    for (const id of new Set([x.Examinateur_1, x.Examinateur_2].filter(Boolean))) { const p = pers(id); p.nOra++; p.minEx += num(x.Duree) + EXAMENS.debriefOralMin; }
+  const production = [...parPers.entries()].map(([id, p]) => {
+    const e = DB.Evaluateurs.par.get(id) || {};
+    const jExam = p.minEx / EXAMENS.minutesParJour;
+    return { id, tri: e.Evaluateur_Trigramme || '?', nom: `${e.Evaluateur_Prenom || ''} ${e.Evaluateur_Nom || ''}`.trim(), j: p.j, nOra: p.nOra, nEcr: p.nEcr, jExam, total: p.j + jExam };
+  }).filter(x => x.total > 0).sort((a, b) => b.total - a.total || a.nom.localeCompare(b.nom, 'fr'));
+  const jExamTotal = production.reduce((s, x) => s + x.jExam, 0);
+  const prodMois = { jh: jhRealises, oraux: oraPer.length, ecrits: ecrPer.length, jExam: jExamTotal, ecrSansExaminateur, lignes: production };
+
   /* Répartitions : CA facturé + production par programme et par client */
   const repartir = cle => {
     const m = new Map();
@@ -510,7 +548,7 @@ function calculer() {
   const clotureesNonFact = theo.evs.filter(x => x.c.t < now && !x.e.Facture_date);
 
   return { m1, m2, n, caTotal, caEv, caEcr, caOra, caPrec, factEv, prod, plan, prodPrec, carnet, mois: parMois, statuts, enCours,
-    evaluateurs, tauxInternes, nbInternes, ouvres, capacite, exam, parProg, parClient,
+    evaluateurs, tauxInternes, nbInternes, ouvres, capacite, exam, prodMois, parProg, parClient, okProg, okClient,
     theo, alertes: { aFacturerEv, examAFact, margeNeg, sansMontant, uoSansEval, surcharges, clotureesNonFact } };
 }
 
@@ -523,6 +561,7 @@ function rendre() {
   $('portee').textContent = `${libPeriode}${filtresTxt ? ' · ' + filtresTxt : ''}`;
   $('maj').textContent = `Données Grist du ${new Date(chargeEn).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`;
 
+  const { okProg, okClient } = K;
   const margeProd = K.prod.ca ? (K.prod.ca - K.prod.cout) / K.prod.ca : NaN;
   let h = '<div class="grille">';
 
@@ -544,6 +583,22 @@ function rendre() {
     ${tuile('Réussite aux écrits', pct(K.exam.reussite), `${K.exam.corriges} écrits corrigés`)}
     ${tuile('Évaluations facturées', nb(K.factEv.length, 0), `${euros(K.caEv)} sur la période`)}
   </div>`;
+
+  // Production de la période : ce qui a été réalisé, puis le détail par personne
+  const P = K.prodMois;
+  h += `<section class="carte s12"><h2>Production de ${esc(libPeriode)}</h2><div class="sous">Ce qui a été réalisé : jours d’évaluation passés et examens passés</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 14px">
+      ${tuile('Jours réalisés', `${nb(P.jh, 2)} j·h`, 'évaluations : jours ouvrés passés, par évaluateur')}
+      ${tuile('Examens oraux', nb(P.oraux, 0), 'réalisés sur la période')}
+      ${tuile('Examens écrits', nb(P.ecrits, 0), P.ecrSansExaminateur ? `réalisés · ${P.ecrSansExaminateur} sans examinateur renseigné` : 'réalisés sur la période')}
+      ${tuile('Jours d’examens', `${nb(P.jExam, 2)} j`, `temps des examinateurs · 1 jour = ${EXAMENS.minutesParJour / 60} h`)}
+    </div>
+    ${P.lignes.length ? `<table><tr><th>Consultant</th><th class="n">Évaluations (j)</th><th class="n">Oraux</th><th class="n">Écrits</th><th class="n">Examens (j)</th><th class="n">Total (j)</th></tr>
+      ${P.lignes.map(x => `<tr><td>${esc(x.tri)} <small style="color:var(--text-muted)">${esc(x.nom)}</small></td><td class="n">${nb(x.j, 2)}</td><td class="n">${x.nOra || ''}</td><td class="n">${x.nEcr || ''}</td><td class="n">${x.jExam ? nb(x.jExam, 2) : ''}</td><td class="n"><strong>${nb(x.total, 2)}</strong></td></tr>`).join('')}
+      <tr><td><strong>Total</strong></td><td class="n"><strong>${nb(P.lignes.reduce((s, x) => s + x.j, 0), 2)}</strong></td><td class="n"><strong>${P.oraux}</strong></td><td class="n"><strong>${P.ecrits}</strong></td><td class="n"><strong>${nb(P.jExam, 2)}</strong></td><td class="n"><strong>${nb(P.lignes.reduce((s, x) => s + x.total, 0), 2)}</strong></td></tr></table>
+      <div class="sous" style="margin-top:6px">Un oral compte pour chacun de ses deux examinateurs (durée + ${EXAMENS.debriefOralMin} min de débriefing) ; un écrit = ${EXAMENS.correctionEcritMin} min de correction par correcteur. Les compteurs d’examens comptent chaque examen une fois ; le tableau le compte pour chaque examinateur.</div>`
+      : '<div class="vide">Rien de réalisé sur la période pour ces filtres.</div>'}
+  </section>`;
 
   // Rangée 2 : facturation mensuelle + jours-homme mensuels
   h += `<section class="carte s7"><h2>Facturation par mois</h2><div class="sous">Montants facturés, en euros HT · mois hors période en gris · cliquer sur un mois pour filtrer</div>
