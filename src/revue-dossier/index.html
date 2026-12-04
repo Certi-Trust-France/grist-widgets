@@ -840,7 +840,7 @@ function panneau(j) {
     const lien = D.tem ? pageLink(PAGES.tem400, `#a1.s${SECTION_TEM400}.r${D.tem.id}`) : '';
     const retenu = D.pls.find(p => PL_VALIDEES.has(p.Statut) && numerotee(p));
     const pls = D.pls.length
-      ? `<table class="liste">${D.pls.map(p => `<tr><td><b>${esc(nomPL(p))}</b>${p.id === retenu?.id ? ' <span class="badge-liv">✔ devis retenu</span>' : ''}</td><td>${fmtE(p.Montant_HT)}${PL_VALIDEES.has(p.Statut) ? '' : ' <span class="info">(indicatif)</span>'}</td>
+      ? `<table class="liste">${D.pls.map(p => `<tr><td><b>${esc(nomPL(p))}</b>${p.N_commande ? ` <span class="badge-liv">N° commande ${esc(p.N_commande)}</span>` : ''}${p.id === retenu?.id ? ' <span class="badge-liv">✔ devis retenu</span>' : ''}</td><td>${fmtE(p.Montant_HT)}${PL_VALIDEES.has(p.Statut) ? '' : ' <span class="info">(indicatif)</span>'}</td>
           <td><span class="pastille ${p.Statut === 'Signée' ? 'fait' : p.Statut === 'Annulée' ? 'arret' : PL_VALIDEES.has(p.Statut) ? 'encours' : 'avenir'}">${esc(p.Statut || '?')}</span></td>
           <td class="info">${p.Date_creation ? 'créée le ' + fmtD(p.Date_creation) : ''}</td>
           <td>${!(p.Libelle_PL || p.N_commande) && p.Statut !== 'Annulée' ? '<span class="warn">À valider dans le TEM-400 (numéro et charges)</span>'
@@ -1294,11 +1294,12 @@ async function setPoint(ptId, fields, horodater = true) {
 function blocPropositionLiee(r, c) {
   if (!c.plLien && !c.chargesPrev) return '<div class="warn">Colonnes Proposition_commerciale / Charges_prevues à créer dans Revues_de_dossier.</div>';
   const pl = D.pls.find(p => p.id === r.Proposition_commerciale);
-  const opts = D.plsChoix.map(p => `<option value="${p.id}"${p.id === r.Proposition_commerciale ? ' selected' : ''}>${esc(nomPL(p))} — ${esc(fmtE(p.Montant_HT))}${p.Statut ? ' (' + esc(p.Statut) + ')' : ''}</option>`).join('');
+  const opts = D.plsChoix.map(p => `<option value="${p.id}"${p.id === r.Proposition_commerciale ? ' selected' : ''}>${esc(nomPL(p))}${p.N_commande ? ' · N° ' + esc(p.N_commande) : ''} — ${esc(fmtE(p.Montant_HT))}${p.Statut ? ' (' + esc(p.Statut) + ')' : ''}</option>`).join('');
   const lien = pl ? pageLink(82, `#a1.s366.r${pl.id}`) : '';
   const sel = c.plLien ? `<div class="ligne"><label class="lbl">Proposition du budget</label>
       <select data-act="rev-pl"><option value="">— aucune —</option>${opts}</select>
       ${lien ? `<a class="lien" href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir dans le budget ↗</a>` : ''}
+      ${pl ? `<span class="info">N° de commande : <b>${esc(pl.N_commande || 'non renseigné')}</b></span>` : ''}
       ${pl && pl.Montant_charges != null ? `<span class="info">charges : ${esc(String(pl.Montant_charges))}</span>` : ''}
       ${!D.plsChoix.length ? '<span class="info">Aucune proposition pour cette entreprise.</span>' : ''}</div>` : '';
   const ch = c.chargesPrev ? `<div class="ligne"><label class="lbl">Charges prévues (jours)</label>
