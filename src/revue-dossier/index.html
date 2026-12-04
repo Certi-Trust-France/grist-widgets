@@ -267,6 +267,8 @@ const PL_VALIDEES = new Set(['En cours', 'Envoyée', 'Signée']);
 const FAVORABLES = new Set(['Certification/qualification initiale immédiate', 'Maintien de la qualification',
   'Renouvellement de la qualification', 'Rétablissement de la qualification']);
 const NIVEAU_LIS = { substantiel: 'Substantiel', 'élevé': 'Elevé', 'eleve': 'Elevé' };
+// Une proposition compte (validée / signée) seulement si elle est numérotée : un brouillon passé « Signée » à la main ne vaut pas devis.
+const numerotee = p => !!(p.Libelle_PL || p.N_commande);
 const nomPL = p => p.Libelle_PL || `Brouillon non numéroté${p.Date_modification ? ' du ' + new Intl.DateTimeFormat('fr-FR').format(new Date(p.Date_modification * 1000)) : ''}`;
 
 let docUrl = '';
@@ -342,6 +344,7 @@ function build(t) {
     recevable: has(t.REV, 'Recevable'), dateRecev: has(t.REV, 'Date_recevabilite'),
     dateRapport: has(t.REV, 'Date_livraison_rapport'), lienRapport: has(t.REV, 'Lien_rapport'),
     certificat: has(t.REV, 'Certificat'),
+    propPdf: has(t.REV, 'Proposition_PDF'), chargesPrev: has(t.REV, 'Charges_prevues'),
     transfert: has(t.REV, 'Transfert_qualification'), transfertTable: !!t.TRF,
   };
   const ent  = t.ENT  ? new Map(rowsOf(t.ENT).map(r => [r.id, r])) : new Map();
@@ -440,9 +443,9 @@ const pointsDe = j => D.refs.filter(p => p.jalon === j && !p.titre);
 
 function etatJalons() {
   const r = D.rev;
-  const plSignee = D.pls.some(p => p.Statut === 'Signée');
+  const plSignee = D.pls.some(p => p.Statut === 'Signée' && numerotee(p));
   // Proposition validée dans le TEM-400 (statut En cours, Envoyée ou Signée) : la recevabilité est acquise
-  const plValidee = D.pls.some(p => PL_VALIDEES.has(p.Statut));
+  const plValidee = D.pls.some(p => PL_VALIDEES.has(p.Statut) && numerotee(p));
   const out = {};
   const base = j => {
     const pts = pointsDe(j);
@@ -454,7 +457,7 @@ function etatJalons() {
 
   const rec = base('Recevabilité');
   const recevable = D.cols.recevable ? r.Recevable : (rec.n === rec.total && rec.total ? 'OUI' : '');
-  const dateValid = Math.max(0, ...D.pls.filter(p => PL_VALIDEES.has(p.Statut)).map(p => p.Date_modification || p.Date_creation || 0)) || null;
+  const dateValid = Math.max(0, ...D.pls.filter(p => PL_VALIDEES.has(p.Statut) && numerotee(p)).map(p => p.Date_modification || p.Date_creation || 0)) || null;
   out['Recevabilité'] = st({ ...rec, date: (D.cols.dateRecev && r.Date_recevabilite) || rec.date || dateValid },
     plValidee || (!!recevable && rec.n === rec.total), !!recevable, recevable === 'NON' && !plValidee);
   const stop1 = recevable === 'NON';
@@ -831,21 +834,23 @@ function panneau(j) {
   }
   if (j === 'Proposition commerciale') {
     const lien = D.tem ? pageLink(PAGES.tem400, `#a1.s${SECTION_TEM400}.r${D.tem.id}`) : '';
-    const retenu = D.pls.find(p => PL_VALIDEES.has(p.Statut));
+    const retenu = D.pls.find(p => PL_VALIDEES.has(p.Statut) && numerotee(p));
     const pls = D.pls.length
       ? `<table class="liste">${D.pls.map(p => `<tr><td><b>${esc(nomPL(p))}</b>${p.id === retenu?.id ? ' <span class="badge-liv">✔ devis retenu</span>' : ''}</td><td>${fmtE(p.Montant_HT)}${PL_VALIDEES.has(p.Statut) ? '' : ' <span class="info">(indicatif)</span>'}</td>
           <td><span class="pastille ${p.Statut === 'Signée' ? 'fait' : p.Statut === 'Annulée' ? 'arret' : PL_VALIDEES.has(p.Statut) ? 'encours' : 'avenir'}">${esc(p.Statut || '?')}</span></td>
           <td class="info">${p.Date_creation ? 'créée le ' + fmtD(p.Date_creation) : ''}</td>
-          <td>${p.Statut === 'Brouillon' ? `<button class="btn sec2" data-act="valider-devis" data-pl="${p.id}">Valider le devis</button>` : ''}
-            ${PL_VALIDEES.has(p.Statut) && p.Statut !== 'Signée' ? `<button class="btn sec2" data-act="signer-devis" data-pl="${p.id}">✔ Marquer signée</button>` : ''}</td></tr>`).join('')}</table>`
+          <td>${!(p.Libelle_PL || p.N_commande) && p.Statut !== 'Annulée' ? '<span class="warn">À valider dans le TEM-400 (numéro et charges)</span>'
+              : p.Statut === 'Brouillon' ? `<button class="btn sec2" data-act="valider-devis" data-pl="${p.id}">Valider le devis</button>` : ''}
+            ${PL_VALIDEES.has(p.Statut) && p.Statut !== 'Signée' && (p.Libelle_PL || p.N_commande) ? `<button class="btn sec2" data-act="signer-devis" data-pl="${p.id}">✔ Marquer signée</button>` : ''}</td></tr>`).join('')}</table>`
       : '<div class="info">Aucune proposition enregistrée par le TEM-400 pour cette demande.</div>';
-    const etatPL = D.pls.some(p => p.Statut === 'Signée') ? '✔ Proposition signée.'
+    const etatPL = D.pls.some(p => p.Statut === 'Signée' && numerotee(p)) ? '✔ Proposition signée.'
       : retenu ? `✔ Devis validé : ${nomPL(retenu)} (${fmtE(retenu.Montant_HT)}) — en attente de signature.`
       : D.pls.length ? 'Brouillon en cours dans le TEM-400 : la proposition n’est pas encore validée.' : '';
     return `<div class="livrable"><h3>📄 Proposition commerciale (TEM-400)</h3>
       <div class="ligne"><label class="lbl">Décision d'offre</label>${tog('rev-choix', r.Decision_offre, ['OUI', 'NON'], 'data-col="Decision_offre" data-date="Offre_date"', true)}
         ${champDate('Offre_date', r.Offre_date, 'le')}</div>
       <div class="ligne">${champTexte('Just_offre', r.Just_offre, 'Justification', true)}</div>
+      ${blocPropositionPdf(r, c)}
       ${pls}
       ${etatPL ? `<div class="ligne"><span class="${etatPL.startsWith('✔') ? 'info' : 'warn'}">${etatPL}</span></div>` : ''}
       <div class="ligne">${lien ? `<a class="lien" href="${esc(lien)}" target="_blank" rel="noopener">${D.pls.length ? 'Ouvrir' : 'Créer'} la proposition dans le TEM-400 ↗</a>`
@@ -1280,6 +1285,50 @@ async function setPoint(ptId, fields, horodater = true) {
   if (await apply([act], 'Point enregistré')) await reload();
 }
 
+// ── Proposition commerciale importée (PDF) et charges prévues ──
+// Colonnes de Revues_de_dossier : Proposition_PDF (Pièces jointes), Charges_prevues (Numérique, jours).
+// Téléversement par l'API REST du document avec un jeton d'accès délivré par Grist.
+function blocPropositionPdf(r, c) {
+  if (!c.propPdf && !c.chargesPrev) return '<div class="warn">Colonnes Proposition_PDF (Pièces jointes) / Charges_prevues (Numérique) à créer dans Revues_de_dossier.</div>';
+  const ids_ = Array.isArray(r.Proposition_PDF) ? r.Proposition_PDF.filter(x => x !== 'L') : [];
+  const pdf = c.propPdf ? `<div class="ligne"><label class="lbl">Proposition (PDF)</label>
+      ${ids_.length ? ids_.map(id => `<a class="lien" href="#" data-act="pdf-ouvrir" data-att="${id}">📎 Ouvrir le PDF ↗</a>
+        <button class="btn sec2" data-act="pdf-retirer" data-att="${id}">Retirer</button>`).join(' ') : '<span class="info">Aucun PDF importé.</span>'}
+      <input type="file" accept="application/pdf,.pdf" data-act="pdf-import" style="max-width:230px"></div>` : '';
+  const ch = c.chargesPrev ? `<div class="ligne"><label class="lbl">Charges prévues (jours)</label>
+      <input type="number" step="0.5" min="0" style="width:90px" data-act="rev-nb" data-col="Charges_prevues" value="${r.Charges_prevues ?? ''}">
+      <span class="info">à saisir si la proposition n'est pas importée ou n'a pas encore de charges dans le TEM-400</span></div>` : '';
+  return pdf + ch;
+}
+async function jetonDoc() {
+  const a = await grist.docApi.getAccessToken({ readOnly: false });
+  return a;
+}
+async function importerPdf(file) {
+  if (!file) return;
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { status('Fichier PDF attendu', 'err'); return; }
+  try {
+    status('Import du PDF…');
+    const { baseUrl, token } = await jetonDoc();
+    const fd = new FormData(); fd.append('upload', file, file.name);
+    const resp = await fetch(`${baseUrl}/attachments?auth=${encodeURIComponent(token)}`, { method: 'POST', body: fd });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const newIds = await resp.json();
+    const ex = Array.isArray(D.rev.Proposition_PDF) ? D.rev.Proposition_PDF.filter(x => x !== 'L') : [];
+    // une seule proposition : le nouvel import remplace le précédent (le fichier reste dans le document)
+    await setRev({ Proposition_PDF: ['L', ...newIds] }, 'Proposition PDF importée' + (ex.length ? ' (remplace la précédente)' : ''));
+  } catch (e) { status('Import impossible : ' + e.message, 'err'); }
+}
+async function ouvrirPdf(attId) {
+  try {
+    const { baseUrl, token } = await jetonDoc();
+    const resp = await fetch(`${baseUrl}/attachments/${attId}/download?auth=${encodeURIComponent(token)}`);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const blob = new Blob([await resp.arrayBuffer()], { type: 'application/pdf' });
+    window.open(URL.createObjectURL(blob), '_blank');
+  } catch (e) { status('Ouverture impossible : ' + e.message, 'err'); }
+}
+
 async function setRev(fields, msg = 'Fiche enregistrée') {
   if (await apply([['UpdateRecord', T.REV, revId, fields]], msg)) await reload();
 }
@@ -1301,12 +1350,16 @@ async function setTrf(fields, msg = 'Transfert enregistré') {
 }
 
 // Passe le devis de Brouillon à En cours (premier statut « validé » du TEM-400, PL_VALIDEES).
+// Une proposition sans numéro se valide dans le TEM-400 (numérotation + charges CH) : sinon doublon.
+const plNumerotee = plId => { const p = D.pls.find(x => x.id === plId); return !!p && numerotee(p); };
 async function validerDevis(plId) {
+  if (!plNumerotee(plId)) return;
   if (await apply([['UpdateRecord', T.PL, plId, { Statut: 'En cours' }]], 'Devis validé — en attente d’envoi/signature')) await reload();
 }
 
 // Marque le devis Signée (seul statut qui fait passer le jalon « Proposition commerciale » au vert).
 async function signerDevis(plId) {
+  if (!plNumerotee(plId)) return;
   if (await apply([['UpdateRecord', T.PL, plId, { Statut: 'Signée' }]], 'Devis marqué signé')) await reload();
 }
 
@@ -1431,6 +1484,8 @@ main.addEventListener('click', async ev => {
     if (b.dataset.date && v && !D.rev[b.dataset.date] && b.dataset.date in D.rev) f[b.dataset.date] = today();
     return setRev(f);
   }
+  if (act === 'pdf-ouvrir') { ev.preventDefault(); return ouvrirPdf(+b.dataset.att); }
+  if (act === 'pdf-retirer') return setRev({ Proposition_PDF: ['L'] }, 'Proposition PDF retirée de la revue');
   if (act === 'rapport-auj') return setRev({ Date_livraison_rapport: today() }, 'Rapport marqué livré');
   if (act === 'valider-devis') return validerDevis(+b.dataset.pl);
   if (act === 'signer-devis') return signerDevis(+b.dataset.pl);
@@ -1528,6 +1583,8 @@ main.addEventListener('change', async ev => {
   if (act === 'fm-plus') { const ds = el.value; el.value = ''; if (ds) return fmAjouterJourFiche(+el.dataset.ev, el.dataset.tri, ds); return; }
   if (act === 'rev-date') return setRev({ [el.dataset.col]: dateToSec(el.value) });
   if (act === 'rev-txt') return setRev({ [el.dataset.col]: el.value });
+  if (act === 'rev-nb') return setRev({ [el.dataset.col]: el.value === '' ? null : Number(el.value) });
+  if (act === 'pdf-import') { const f = el.files[0]; el.value = ''; return importerPdf(f); }
   if (act === 'rev-cert') return setRev({ Certificat: +el.value || 0 }, 'Certificat rattaché');
   if (act === 'trf-txt') return setTrf({ [el.dataset.col]: el.value });
   if (act === 'trf-nb') return setTrf({ [el.dataset.col]: el.value === '' ? null : Number(el.value) });
