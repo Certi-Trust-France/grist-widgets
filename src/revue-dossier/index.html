@@ -269,7 +269,7 @@ const FAVORABLES = new Set(['Certification/qualification initiale immédiate', '
 const NIVEAU_LIS = { substantiel: 'Substantiel', 'élevé': 'Elevé', 'eleve': 'Elevé' };
 // Une proposition compte (validée / signée) seulement si elle est numérotée : un brouillon passé « Signée » à la main ne vaut pas devis.
 const numerotee = p => !!(p.Libelle_PL || p.N_commande);
-const nomPL = p => p.Libelle_PL || `Brouillon non numéroté${p.Date_modification ? ' du ' + new Intl.DateTimeFormat('fr-FR').format(new Date(p.Date_modification * 1000)) : ''}`;
+const nomPL = p => p.Libelle_PL || (p.N_commande ? 'N° ' + p.N_commande : '') || `Brouillon non numéroté${p.Date_modification ? ' du ' + new Intl.DateTimeFormat('fr-FR').format(new Date(p.Date_modification * 1000)) : ''}`;
 
 let docUrl = '';
 let revId = 0;
@@ -887,6 +887,7 @@ function panneau(j) {
             ${lo ? `<a class="lien" href="${esc(lo)}" target="_blank" rel="noopener">Ordres de mission ↗</a>` : ''}</div>`; })();
     return `<div class="livrable"><h3>📄 Évaluation(s), plan d'évaluation, ordres de mission</h3>
       ${lignes ? `<table class="liste">${lignes}</table>` : sansCH || '<div class="info">Aucune prestation : la proposition commerciale doit d’abord être enregistrée dans le TEM-400.</div>'}
+      ${D.evalsLiees.map(blocCharge).join('')}
       ${liens}
     </div>`;
   }
@@ -1294,11 +1295,11 @@ async function setPoint(ptId, fields, horodater = true) {
 function blocPropositionLiee(r, c) {
   if (!c.plLien && !c.chargesPrev) return '<div class="warn">Colonnes Proposition_commerciale / Charges_prevues à créer dans Revues_de_dossier.</div>';
   const pl = D.pls.find(p => p.id === r.Proposition_commerciale);
-  const opts = D.plsChoix.map(p => `<option value="${p.id}"${p.id === r.Proposition_commerciale ? ' selected' : ''}>${esc(nomPL(p))}${p.N_commande ? ' · N° ' + esc(p.N_commande) : ''} — ${esc(fmtE(p.Montant_HT))}${p.Statut ? ' (' + esc(p.Statut) + ')' : ''}</option>`).join('');
+  const opts = D.plsChoix.map(p => `<option value="${p.id}"${p.id === r.Proposition_commerciale ? ' selected' : ''}>${esc(nomPL(p))}${p.N_commande && p.Libelle_PL ? ' · N° ' + esc(p.N_commande) : ''} — ${esc(fmtE(p.Montant_HT))}${p.Statut ? ' (' + esc(p.Statut) + ')' : ''}</option>`).join('');
   const lien = pl ? pageLink(82, `#a1.s366.r${pl.id}`) : '';
-  const sel = c.plLien ? `<div class="ligne"><label class="lbl">Proposition du budget</label>
+  const sel = c.plLien ? `<div class="ligne"><label class="lbl">Proposition commerciale associée</label>
       <select data-act="rev-pl"><option value="">— aucune —</option>${opts}</select>
-      ${lien ? `<a class="lien" href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir dans le budget ↗</a>` : ''}
+      ${lien ? `<a class="lien" href="${esc(lien)}" target="_blank" rel="noopener">Ouvrir la proposition (page 82) ↗</a>` : ''}
       ${pl ? `<span class="info">N° de commande : <b>${esc(pl.N_commande || 'non renseigné')}</b></span>` : ''}
       ${pl && pl.Montant_charges != null ? `<span class="info">charges : ${esc(String(pl.Montant_charges))}</span>` : ''}
       ${!D.plsChoix.length ? '<span class="info">Aucune proposition pour cette entreprise.</span>' : ''}</div>` : '';
@@ -1306,6 +1307,42 @@ function blocPropositionLiee(r, c) {
       <input type="number" step="0.5" min="0" style="width:90px" data-act="rev-nb" data-col="Charges_prevues" value="${r.Charges_prevues ?? ''}">
       <span class="info">à saisir si aucune proposition n'est liée</span></div>` : '';
   return sel + ch;
+}
+
+// ── Jours vendus et montant d'une évaluation = ligne de « charges des prestations » (page 75) ──
+// Evaluations.PO → Propositions_prestation (JH_vendus, Montant_PO, Montant_Jour_HT), comparé à la proposition commerciale (page 82).
+function plAssociee() { return D.pls.find(p => p.id === D.rev.Proposition_commerciale) || D.pls.find(p => PL_VALIDEES.has(p.Statut)) || D.pls[0] || null; }
+function blocCharge(e) {
+  const ch = D.chById.get(e.PO), pl = plAssociee();
+  const nc = pl?.N_commande || '';
+  const cands = [...D.chById.values()].filter(c => c.Statut !== 'Annulée' && (c.Denomination === D.entId || c.id === e.PO))
+    .sort((a, b) => ((b.Propale === nc && nc) - (a.Propale === nc && nc)) || (b.Date || 0) - (a.Date || 0));
+  const opts = cands.map(c => `<option value="${c.id}"${c.id === e.PO ? ' selected' : ''}>${esc(c.Libelle_CH || c.libelle || 'Charge ' + c.id)}${c.Propale ? ' · ' + esc(c.Propale) : ''} — ${esc(fmtE(c.Montant_PO))}</option>`).join('');
+  const partagee = ch && [...D.evRows].filter(x => x.PO === ch.id).length > 1;
+  let corps = '<div class="info">Aucune charge liée : choisir la ligne de la page 75 pour saisir jours et montant.</div>';
+  if (ch) {
+    const tjm = Number(ch.Montant_Jour_HT) || 0, jh = Number(ch.JH_vendus) || 0, mont = Number(ch.Montant_PO) || 0;
+    const calc = tjm * jh;
+    const sommeCH = pl ? [...D.chById.values()].filter(c => c.Statut !== 'Annulée' && nc && c.Propale === nc).reduce((a, c) => a + (Number(c.Montant_PO) || 0), 0) : 0;
+    const ecartPL = pl && pl.Montant_HT != null ? Math.round((sommeCH - Number(pl.Montant_HT)) * 100) / 100 : null;
+    corps = `<div class="ligne"><label class="lbl">Jours vendus</label>
+        <input type="number" step="0.5" min="0" style="width:80px" data-act="ch-nb" data-ch="${ch.id}" data-col="JH_vendus" value="${ch.JH_vendus ?? ''}">
+        <label class="lbl">TJM (€ HT)</label>
+        <input type="number" step="10" min="0" style="width:90px" data-act="ch-nb" data-ch="${ch.id}" data-col="Montant_Jour_HT" value="${ch.Montant_Jour_HT ?? ''}">
+        <label class="lbl">Montant de la charge (€ HT)</label>
+        <input type="number" step="10" min="0" style="width:110px" data-act="ch-nb" data-ch="${ch.id}" data-col="Montant_PO" value="${ch.Montant_PO ?? ''}">
+        ${jh && tjm && Math.round(calc) !== Math.round(mont) ? `<button class="btn sec2" data-act="ch-calc" data-ch="${ch.id}" data-v="${calc}">Montant = jours × TJM (${esc(fmtE(calc))})</button>` : ''}</div>
+      <div class="info">Proposition commerciale${nc ? ' ' + esc(nc) : ''} : ${pl ? esc(fmtE(pl.Montant_HT)) : 'aucune associée'}
+        · charges de cette proposition (page 75) : ${esc(fmtE(sommeCH))}
+        ${ecartPL === null ? '' : ecartPL === 0 ? '<span class="pastille fait">cohérent</span>' : `<span class="pastille arret">écart ${esc(fmtE(ecartPL))}</span>`}
+        ${partagee ? '· <span class="warn">charge partagée par plusieurs évaluations</span>' : ''}</div>`;
+  }
+  return `<div class="ligne" style="margin-top:6px"><b>${esc(e.Libelle || 'Évaluation ' + e.id)}</b> — charge (page 75)
+      <select data-act="ev-po" data-ev="${e.id}"><option value="">— aucune —</option>${opts}</select></div>${corps}`;
+}
+
+async function setCH(id, fields) {
+  if (await apply([['UpdateRecord', T.CH, id, fields]], 'Charge enregistrée (page 75)')) await reload();
 }
 
 async function setRev(fields, msg = 'Fiche enregistrée') {
@@ -1463,6 +1500,7 @@ main.addEventListener('click', async ev => {
     if (b.dataset.date && v && !D.rev[b.dataset.date] && b.dataset.date in D.rev) f[b.dataset.date] = today();
     return setRev(f);
   }
+  if (act === 'ch-calc') return setCH(+b.dataset.ch, { Montant_PO: Number(b.dataset.v) });
   if (act === 'rapport-auj') return setRev({ Date_livraison_rapport: today() }, 'Rapport marqué livré');
   if (act === 'valider-devis') return validerDevis(+b.dataset.pl);
   if (act === 'signer-devis') return signerDevis(+b.dataset.pl);
@@ -1560,6 +1598,8 @@ main.addEventListener('change', async ev => {
   if (act === 'fm-plus') { const ds = el.value; el.value = ''; if (ds) return fmAjouterJourFiche(+el.dataset.ev, el.dataset.tri, ds); return; }
   if (act === 'rev-date') return setRev({ [el.dataset.col]: dateToSec(el.value) });
   if (act === 'rev-txt') return setRev({ [el.dataset.col]: el.value });
+  if (act === 'ch-nb') return setCH(+el.dataset.ch, { [el.dataset.col]: el.value === '' ? null : Number(el.value) });
+  if (act === 'ev-po') return apply([['UpdateRecord', T.EV, +el.dataset.ev, { PO: +el.value || 0 }]], 'Charge liée à l’évaluation').then(ok => ok && reload());
   if (act === 'rev-nb') return setRev({ [el.dataset.col]: el.value === '' ? null : Number(el.value) });
   if (act === 'rev-pl') return setRev({ Proposition_commerciale: +el.value || 0 }, 'Proposition liée à la revue');
   if (act === 'rev-cert') return setRev({ Certificat: +el.value || 0 }, 'Certificat rattaché');
