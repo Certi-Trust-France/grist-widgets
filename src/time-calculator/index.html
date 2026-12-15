@@ -143,6 +143,15 @@
     .pdf .justif { white-space: pre-wrap; border: 1px solid #d4d9e5; padding: 6px; }
     .pdf .pied { margin-top: 10px; color: #a3a7b2; font-size: 8.5px; }
     textarea.json { width: 100%; min-height: 160px; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+    /* Mail client : aperçu modal à copier-coller dans la messagerie */
+    .ov { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; z-index: 50; }
+    .ov-box { background: #fff; color: #262b38; width: min(900px, 96vw); max-height: 92vh; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+    .ov-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #32406c; color: #fff; font-weight: 600; border-radius: 8px 8px 0 0; }
+    .ov-objet { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #d5dcea; }
+    .ov-objet input { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid #d4d9e5; border-radius: 4px; font: inherit; }
+    .ov-prev { overflow: auto; padding: 12px 16px; flex: 1; background: #fff; }
+    .ov-foot { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid #d5dcea; }
+    .ov-foot .statusbar { flex: 1; }
   </style>
 </head>
 <body>
@@ -170,9 +179,22 @@
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<div id="mail-ov" class="ov" style="display:none">
+  <div class="ov-box" role="dialog" aria-label="Mail client">
+    <div class="ov-head"><span>✉ Mail client</span><span class="spacer"></span><button id="mail-close" class="btn btn-light">✕</button></div>
+    <div class="ov-objet"><b>Objet</b> <input id="mail-objet" type="text" spellcheck="false"><button id="mail-copy-objet" class="btn btn-grey">Copier l’objet</button></div>
+    <div id="mail-prev" class="ov-prev"></div>
+    <div class="ov-foot">
+      <span class="statusbar muted">Le texte de l’aperçu est modifiable avant la copie.</span>
+      <button id="mail-copy" class="btn btn-success">Copier le mail</button>
+    </div>
+  </div>
+</div>
+
 <div id="footer" class="footer">
   <span id="status" class="statusbar"></span>
   <button id="btn-copy-text" class="btn btn-grey" disabled>Copier le devis (texte)</button>
+  <button id="btn-mail" class="btn btn-grey" disabled title="Mail au client mis en forme (système d’information, puis services), prêt à copier-coller">✉ Mail client</button>
   <button id="btn-pdf" class="btn btn-grey" disabled title="Exporter tout le calcul détaillé en PDF (fenêtre d’impression : « Enregistrer au format PDF »)">📄 Export PDF</button>
   <button id="btn-copy-json" class="btn btn-grey" disabled title="Json_client : proposition commerciale à envoyer à CPQ">Copier le Json_client (CPQ)</button>
   <button id="btn-draft" class="btn btn-grey" disabled title="Conserver la saisie sans numéroter la proposition">Enregistrer le brouillon</button>
@@ -327,6 +349,11 @@ $('btn-copy-text').addEventListener('click', e => copier(texteDevis(), 'Devis co
 $('btn-copy-json').addEventListener('click', e => copier(JSON.stringify(jsonClient(), null, 2), 'Json_client copié dans le presse-papiers.', e.currentTarget));
 $('btn-create').addEventListener('click', validerProposition);
 $('btn-pdf').addEventListener('click', exporterPdf);
+$('btn-mail').addEventListener('click', ouvrirMail);
+$('mail-close').addEventListener('click', fermerMail);
+$('mail-ov').addEventListener('click', e => { if (e.target.id === 'mail-ov') fermerMail(); });
+$('mail-copy').addEventListener('click', e => copierMail(e.currentTarget));
+$('mail-copy-objet').addEventListener('click', e => copier($('mail-objet').value, 'Objet copié.', e.currentTarget));
 $('btn-draft').addEventListener('click', enregistrerBrouillon);
 $('btn-update').addEventListener('click', enregistrerProposition);
 
@@ -432,7 +459,10 @@ const SIGNEE = 'Signée';
 // → En cours (validée : numérotée, CH créées) → Envoyée → Signée. Suivi dans la revue de dossier.
 const BROUILLON = 'Brouillon';
 const EN_COURS = 'En cours';
-const estBrouillon = () => !etat?.source || etat.source.statut === BROUILLON || !etat.source.statut;
+// Une proposition sans numéro (Libelle_PL vide) reste un brouillon quel que soit son statut
+// (ex. passée « Signée » à la main) : la valider la numérote au lieu d'en créer une seconde.
+const estBrouillon = () => !etat?.source || etat.source.statut === BROUILLON || !etat.source.statut
+  || (!etat.source.libelle && !etat.source.ncommande && etat.source.statut !== ANNULEE);
 
 const numLibelle = (lib, sigle) => {
   const m = String(lib || '').match(new RegExp(`^(\\d{4})${sigle}(\\d{4})`));
@@ -471,7 +501,7 @@ function appliquerSaisie(tl) {
     .sort((a, b) => (a.Statut === ANNULEE) - (b.Statut === ANNULEE)).reverse();
   const plNum = numLibelle(tl.Libelle_PL, 'PL');
   etat.source = {
-    plId: tl.id, libelle: tl.Libelle_PL, annee: plNum?.annee, plNum: plNum?.num,
+    plId: tl.id, libelle: tl.Libelle_PL, ncommande: tl.N_commande || '', annee: plNum?.annee, plNum: plNum?.num,
     ch: Object.fromEntries(chRows.map(r => {
       const prog = PROGS.find(p => p.nom === safeJson(r.Json_CH)?.programme);
       return prog ? [prog.code, { rowId: r.id, ...numLibelle(r.Libelle_CH, 'CH'), signe: !!r.devis_signe || r.Statut === SIGNEE, annulee: r.Statut === ANNULEE }] : null;
@@ -1068,6 +1098,7 @@ function majBoutons() {
   $('btn-copy-text').disabled = !ok;
   $('btn-copy-json').disabled = !ok;
   $('btn-pdf').disabled = !ok;
+  $('btn-mail').disabled = !ok;
   const brouillon = estBrouillon();
   // Un brouillon s'enregistre même incomplet (contrôles bloquants, code entreprise manquant)
   $('btn-draft').style.display = brouillon ? '' : 'none';
@@ -1077,7 +1108,7 @@ function majBoutons() {
   $('btn-update').style.display = brouillon ? 'none' : '';
   $('btn-update').disabled = !ok;
   const statutSrc = etat?.source?.statut;
-  $('btn-del-prop').disabled = !(etat?.source?.plId && (!statutSrc || statutSrc === BROUILLON || statutSrc === EN_COURS));
+  $('btn-del-prop').disabled = !(etat?.source?.plId && (!statutSrc || statutSrc === BROUILLON || statutSrc === EN_COURS || (!etat.source.libelle && !etat.source.ncommande)));
 }
 
 /* ──────────────────────────────────────────
@@ -1233,6 +1264,193 @@ function texteDevis() {
     + (res.tot.remise ? ` — remise ${EUR2.format(res.tot.remise)}` : '') + ` — net ${EUR2.format(res.tot.ht)} HT`);
   L.push('', etat.justification || '');
   return L.join('\n');
+}
+
+/* ──────────────────────────────────────────
+   Mail client : volet système d'information (SIDR au niveau élevé), commun à tous les services,
+   puis volet services (socle commun prestataire + un bloc par programme), récapitulatif,
+   cadre, exclusions et réserves. Copié en HTML (tableaux conservés dans Outlook) et en texte.
+────────────────────────────────────────── */
+const MAIL_SI = {
+  si_doc: 'Revue documentaire technique du système d’information',
+  si_ii901: 'Évaluation au regard de l’II 901',
+  si_ghy_renforce: 'Évaluation au regard du guide d’hygiène de l’ANSSI, niveau renforcé',
+  si_ghy_standard: 'Évaluation au regard du guide d’hygiène de l’ANSSI, niveau standard',
+};
+const MAIL_SOCLE = ['recevabilite', 'suivi', 'anssi', 'pilotage', 'comite', 'doc_prestataire', 'site_prestataire'];
+const NJH = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
+const eurMail = v => (Number.isInteger(v) ? EUR : EUR2).format(v);
+const listeEt = a => a.length < 2 ? (a[0] || '') : `${a.slice(0, -1).join(', ')} et ${a[a.length - 1]}`;
+
+function donneesMail() {
+  const res = resultat, tjm = res.tjm ?? 0, ent = data.entreprises.get(etat.entrepriseId);
+  const multi = res.prestations.length > 1;
+  const groupe = () => ({ jh: 0, jhOff: 0, ht: 0, uos: [] });
+  const si = groupe(), socle = groupe();
+  const progs = res.prestations.map(x => ({ x, ...groupe() }));
+  for (const [i, x] of res.prestations.entries()) {
+    for (const u of x.uos) {
+      if (!u.appl || !(u.jh > 0)) continue;
+      const g = MAIL_SI[u.ligne.id] ? si : (multi && MAIL_SOCLE.includes(u.ligne.id)) ? socle : progs[i];
+      g.jh += u.jh;
+      if (u.offerte) g.jhOff += u.jh;
+      g.ht += (u.offerte ? 0 : u.jh) * tjm * (1 - (x.reduction || 0) / 100);
+      g.uos.push(u);
+    }
+  }
+  for (const g of [si, socle, ...progs]) { g.jh = r2(g.jh); g.jhOff = r2(g.jhOff); g.ht = r2(g.ht); }
+  const sites = res.prestations.flatMap(x => x.uos.filter(u => u.ligne.id === 'secu_physique' && u.appl && u.jh > 0)
+    .map(u => ({ prog: x.prog.nom, nom: etat.sites.find(s => s.n === Number(u.key.split('|')[2]))?.nom || '' })));
+  const services = progs.filter(g => g.jh > 0).reduce((a, g) => a + g.ht, socle.ht);
+  return { res, ent, multi, si, socle, progs, sites, servicesJH: r2(socle.jh + sum(progs.map(g => g.jh))), servicesHT: r2(services) };
+}
+
+function objetMail() {
+  const ent = data.entreprises.get(etat.entrepriseId);
+  const noms = listeEt(resultat.prestations.map(x => x.prog.nom));
+  const num = etat.source?.libelle ? ` (${libelles(resultat).pl})` : '';
+  return `${ent?.Denomination ?? ''} – Proposition d’évaluation ${noms}${num}`;
+}
+
+function mailHtml() {
+  const d = donneesMail(), { res } = d, eleve = res.anyEleve;
+  const font = 'font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#262b38;';
+  const td = 'padding:4px 8px;border:1px solid #d4d9e5;vertical-align:top;';
+  const num = td + 'text-align:right;white-space:nowrap;';
+  const th = 'padding:5px 8px;border:1px solid #32406c;background:#32406c;color:#ffffff;text-align:left;';
+  const tot = 'background:#edf0f6;font-weight:bold;';
+  const titre = t => `<p style="font-weight:bold;color:#32406c;margin:16px 0 6px;">${t}</p>`;
+  const p = t => t ? `<p style="margin:0 0 8px;">${t}</p>` : '';
+  const table = (entetes, lignes) => `<table style="border-collapse:collapse;font-size:13px;margin:0 0 8px;">`
+    + '<tr>' + entetes.map(([t, droite]) => `<th style="${th}${droite ? 'text-align:right;' : ''}">${t}</th>`).join('') + '</tr>'
+    + lignes.join('') + '</table>';
+  const jhTxt = g => `${NJH.format(g.jh)} j.h${g.jhOff ? ` (dont ${NJH.format(g.jhOff)} offerts)` : ''}`;
+  const nomsProgs = listeEt(res.prestations.map(x => x.prog.nom));
+  const siTitre = eleve ? 'Évaluation du système d’information de diffusion restreinte (SIDR)' : 'Évaluation du système d’information';
+  const avecSI = d.si.jh > 0;
+  let n = 0;
+
+  let h = `<div style="${font}">`;
+  h += p('Bonjour,');
+  h += p(`Suite à votre demande, vous trouverez ci-dessous notre proposition pour l’évaluation de ${d.multi ? `vos services ${esc(nomsProgs)}` : `votre service ${esc(nomsProgs)}`}.`
+    + (avecSI ? ` Elle est organisée en deux volets : l’évaluation de votre système d’information${eleve ? ' de diffusion restreinte' : ''}${d.multi ? ', commune à tous les services,' : ''} puis l’évaluation ${d.multi ? 'propre à chaque service' : 'du service'}.` : ''));
+
+  if (avecSI) {
+    h += titre(`${++n}. ${siTitre}`);
+    h += p((eleve ? 'Les services évalués au niveau élevé imposent un système d’information homologué pour la diffusion restreinte. ' : '')
+      + (d.multi ? 'Cette évaluation est conduite une seule fois et vaut pour l’ensemble des services.' : ''));
+    h += table([['Travaux'], ['Charge', true]], [
+      ...d.si.uos.map(u => `<tr><td style="${td}">${esc(MAIL_SI[u.ligne.id])}</td><td style="${num}">${NJH.format(u.jh)} j.h${u.offerte ? ' (offert)' : ''}</td></tr>`),
+      `<tr style="${tot}"><td style="${td}">Total ${eleve ? 'SIDR' : 'système d’information'}</td><td style="${num}">${jhTxt(d.si)} – ${eurMail(d.si.ht)} HT</td></tr>`,
+    ]);
+  }
+
+  h += titre(`${++n}. Évaluation ${d.multi ? `des services ${esc(nomsProgs)}` : `du service ${esc(nomsProgs)}`}`);
+  const lignes = [];
+  if (d.socle.jh > 0) {
+    const ids = new Set(d.socle.uos.map(u => u.ligne.id));
+    const parts = [(ids.has('doc_prestataire') || ids.has('site_prestataire')) && 'revue documentaire et visite du prestataire',
+      ids.has('comite') && 'comité de certification', (ids.has('recevabilite') || ids.has('suivi') || ids.has('anssi') || ids.has('pilotage')) && 'gestion et suivi de la prestation']
+      .filter(Boolean);
+    lignes.push(`<tr><td style="${td}">Socle commun prestataire</td><td style="${td}">${esc(parts.join(', '))}</td><td style="${td}">—</td><td style="${num}">${jhTxt(d.socle)}</td><td style="${num}">${eurMail(d.socle.ht)}</td></tr>`);
+  }
+  for (const g of d.progs) {
+    if (!(g.jh > 0)) continue;
+    const x = g.x, codes = x.prog.portees.map(([, c]) => c).filter(c => etat.portees[x.prog.code][c]);
+    const type = x.e.type === 'Initiale' ? 'qualification initiale' : x.e.type.toLowerCase();
+    const rem = x.reduction ? `<br><span style="color:#4a5064;">remise ${x.reduction} %</span>` : '';
+    lignes.push(`<tr><td style="${td}"><b>${esc(x.prog.nom)}</b></td><td style="${td}">${esc(type)}, niveau ${esc(x.e.niveau.toLowerCase())}</td><td style="${td}">${esc(codes.join(', '))}</td><td style="${num}">${jhTxt(g)}</td><td style="${num}">${eurMail(g.ht)}${rem}</td></tr>`);
+  }
+  lignes.push(`<tr style="${tot}"><td style="${td}" colspan="3">Total ${d.multi ? 'services' : 'service'}</td><td style="${num}">${NJH.format(d.servicesJH)} j.h</td><td style="${num}">${eurMail(d.servicesHT)} HT</td></tr>`);
+  h += table([['Service'], ['Type et niveau'], ['Portées'], ['Charge', true], ['Montant HT', true]], lignes);
+
+  const insitu = res.prestations.filter(x => x.prog.code === 'passi').map(x => x.prog.nom);
+  const pm = res.prestations.filter(x => x.prog.code !== 'passi').map(x => x.prog.nom);
+  const temoin = [insitu.length && `in situ chez le client audité pour ${listeEt(insitu)}`, pm.length && `sur preuves post-mortem pour ${listeEt(pm)}`].filter(Boolean).join(', ');
+  h += p(`${d.multi ? 'Pour chaque service, la' : 'La'} charge couvre le plan d’évaluation, la revue documentaire de la prestation et des portées, l’observation d’une prestation témoin par portée (${temoin}) et le rapport.`
+    + (d.sites.length ? ` L’évaluation de la sécurité physique porte sur : ${esc(d.sites.map(s => `${s.nom}${d.multi ? ` (${s.prog})` : ''}`).join(', '))}.` : ''));
+
+  h += titre('Récapitulatif');
+  const rec = [];
+  if (avecSI) rec.push(`<tr><td style="${td}">${siTitre}</td><td style="${num}">${NJH.format(d.si.jh)} j.h</td><td style="${num}">${eurMail(d.si.ht)}</td></tr>`);
+  rec.push(`<tr><td style="${td}">Évaluation ${d.multi ? `des services ${esc(nomsProgs)}` : `du service ${esc(nomsProgs)}`}</td><td style="${num}">${NJH.format(d.servicesJH)} j.h</td><td style="${num}">${eurMail(d.servicesHT)}</td></tr>`);
+  rec.push(`<tr style="${tot}"><td style="${td}">Total</td><td style="${num}">${NJH.format(res.tot.jh)} j.h${res.tot.jhOffert ? ` (dont ${NJH.format(res.tot.jhOffert)} offerts)` : ''}</td><td style="${num}">${eurMail(res.tot.ht)} HT</td></tr>`);
+  h += table([['Volet'], ['Charge', true], ['Montant HT', true]], rec);
+  h += p(`Taux journalier : ${EUR.format(res.tjm)} HT.`);
+
+  const has = c => res.prestations.some(x => x.prog.code === c && x.jh > 0);
+  const amenage = has('pacs') || has('pris'), passi = has('passi');
+  const nomsAm = res.prestations.filter(x => x.prog.code !== 'passi' && x.jh > 0).map(x => x.prog.nom);
+  const cadre = [];
+  if (passi) cadre.push(`PASSI est évalué sous accréditation, selon notre règlement de certification PASSI et le référentiel PASSI v${esc(res.prestations.find(x => x.prog.code === 'passi').e.version || '2.2')}.`);
+  if (amenage) cadre.push(`${esc(listeEt(nomsAm))} ${nomsAm.length > 1 ? 'relèvent' : 'relève'} du processus aménagé de qualification (note ANSSI n° 2905/ANSSI/SDE/PSS/BQA du 3 juin 2026). Dans ce cadre, la décision est prise par notre comité de certification, auquel l’ANSSI siège avec voix consultative.`);
+  if (d.multi) cadre.push(`Les travaux communs (réunion de lancement, socle documentaire${avecSI ? ', évaluation du système d’information' : ''}) sont menés une seule fois ; les rapports et les décisions restent propres à chaque service.`);
+  if (cadre.length) {
+    h += titre('Cadre de l’évaluation');
+    h += `<ul style="margin:0 0 8px;padding-left:20px;">${cadre.map(c => `<li style="margin:0 0 4px;">${c}</li>`).join('')}</ul>`;
+  }
+
+  h += titre('Non compris');
+  h += p('Les examens de compétence (facturés séparément), les travaux complémentaires demandés au jalon J2, les évaluations liées à une modification substantielle, une réclamation ou une demande de l’ANSSI, et les prestations témoins supplémentaires si celles présentées ne couvrent pas les portées retenues.');
+
+  if (amenage) {
+    const init = res.prestations.filter(x => x.prog.code !== 'passi' && x.jh > 0 && x.e.type === 'Initiale').map(x => x.prog.nom);
+    h += p(init.length
+      ? `Cette proposition est établie sous réserve de l’instruction de la demande ${esc(listeEt(init))} par l’ANSSI selon le processus aménagé, et de la revue favorable de la demande de certification par Certi-Trust.`
+      : 'Cette proposition s’inscrit dans le cycle de certification en cours, conduit selon le processus aménagé.');
+  }
+  h += p('Je reste à votre disposition pour en discuter.');
+  h += p('Bien cordialement,');
+  return h + '</div>';
+}
+
+// Texte brut : tableaux rendus ligne par ligne (repli pour les messageries sans HTML).
+function texteDepuisHtml(el) {
+  const L = [];
+  for (const node of el.firstElementChild.children) {
+    if (node.tagName === 'TABLE') {
+      for (const tr of node.rows) L.push([...tr.cells].map(c => c.innerText.replace(/\s*\n\s*/g, ' ').trim()).join(' | '));
+      L.push('');
+    } else if (node.tagName === 'UL') {
+      for (const li of node.children) L.push(`- ${li.innerText.trim()}`);
+      L.push('');
+    } else L.push(node.innerText.trim(), '');
+  }
+  return L.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function ouvrirMail() {
+  if (!resultat?.prestations.length) return;
+  $('mail-objet').value = objetMail();
+  $('mail-prev').innerHTML = mailHtml();
+  $('mail-prev').contentEditable = 'true';
+  $('mail-ov').style.display = '';
+}
+function fermerMail() { $('mail-ov').style.display = 'none'; $('mail-prev').innerHTML = ''; }
+
+async function copierMail(bouton) {
+  const el = $('mail-prev'), html = el.innerHTML, txt = texteDepuisHtml(el);
+  let ok = false;
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([html], { type: 'text/html' }),
+      'text/plain': new Blob([txt], { type: 'text/plain' }),
+    })]);
+    ok = true;
+  } catch {
+    // Repli : copie de la sélection de l'aperçu (conserve la mise en forme).
+    const sel = window.getSelection(), r = document.createRange();
+    r.selectNodeContents(el);
+    sel.removeAllRanges(); sel.addRange(r);
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    sel.removeAllRanges();
+  }
+  if (!ok) { toast('Copie impossible : sélectionner l’aperçu puis Ctrl+C.'); return; }
+  toast('Mail copié : le coller dans la messagerie.');
+  const lib = bouton.dataset.lib ||= bouton.textContent;
+  bouton.textContent = '✓ Copié';
+  clearTimeout(bouton._t);
+  bouton._t = setTimeout(() => { bouton.textContent = lib; }, 2000);
 }
 
 /* ──────────────────────────────────────────
@@ -1540,7 +1758,7 @@ async function enregistrerProposition(statut = null) {
 async function supprimerProposition() {
   const src = etat?.source;
   if (!src?.plId) return;
-  if (src.statut && src.statut !== BROUILLON && src.statut !== EN_COURS) return;
+  if (src.statut && src.statut !== BROUILLON && src.statut !== EN_COURS && (src.libelle || src.ncommande)) return;
   const plId = src.plId, nom = src.libelle || 'ce brouillon', temId = etat.temId;
   $('btn-del-prop').disabled = true;
   try {
