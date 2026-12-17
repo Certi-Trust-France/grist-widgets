@@ -283,11 +283,12 @@ grist.onOptions(opts => {
   docUrl = (opts?.docUrl || '').replace(/\/+$/, '');
   signataire = opts?.signataire || '';
   signataireAttest = opts?.signataireAttestation || '';
+  signataireMandat = opts?.signataireMandat || '';
   if (D) render();
 });
 grist.onRecord(async rec => {
   if (!rec?.id) { revId = 0; showEmpty(); return; }
-  if (rec.id !== revId) { ouverts = null; courrier = null; attest = null; }
+  if (rec.id !== revId) { ouverts = null; courrier = null; attest = null; mandat = null; }
   revId = rec.id;
   await reload();
 });
@@ -889,6 +890,8 @@ function panneau(j) {
       ${lignes ? `<table class="liste">${lignes}</table>` : sansCH || '<div class="info">Aucune prestation : la proposition commerciale doit d’abord être enregistrée dans le TEM-400.</div>'}
       ${D.evalsLiees.map(blocCharge).join('')}
       ${liens}
+      <div class="ligne"><button class="btn${mandat ? ' sec2' : ''}" data-act="mandat" ${D.evalsLiees.length ? '' : 'disabled title="Aucune évaluation rattachée à cette revue"'}>${mandat ? 'Fermer le mandat de débours' : '🧾 Préparer un mandat de débours (évaluateur sous-traitant)'}</button></div>
+      ${mandat ? editeurMandat() : ''}
     </div>`;
   }
   if (j === 'Réalisation et rapport') {
@@ -1052,7 +1055,7 @@ async function preparerPdf() {
 }
 
 // En-tête et pied communs aux documents générés (charte Certi-Trust)
-function cadrePdf(res, titre) {
+function cadrePdf(res, titre, pied = PIED) {
   const filet = (y) => ({ canvas: [{ type: 'line', x1: 0, y1: y, x2: 515, y2: y, lineWidth: 0.6, lineColor: BLEU }] });
   return {
     pageSize: 'A4', pageMargins: [62, 118, 62, 78],
@@ -1067,7 +1070,7 @@ function cadrePdf(res, titre) {
     ] }),
     footer: () => ({ margin: [40, 18, 40, 0], stack: [
       filet(0),
-      { text: PIED.join('\n'), alignment: 'center', color: BLEU, fontSize: 8, margin: [0, 6, 0, 0] },
+      { text: pied.join('\n'), alignment: 'center', color: BLEU, fontSize: 8, margin: [0, 6, 0, 0] },
     ] }),
   };
 }
@@ -1158,7 +1161,7 @@ function definitionTransfert(doc, res) {
 
 // Garde-fou : les champs entre crochets ([JJ/MM/AAAA], [Prénom NOM]…) restent à compléter
 async function genererPdf(kind, bouton) {
-  const doc = kind === 'attest' ? attest : kind === 'transfert' ? trfDocPourPdf() : courrier;
+  const doc = kind === 'attest' ? attest : kind === 'transfert' ? trfDocPourPdf() : kind === 'mandat' ? mandat : courrier;
   if (!doc) return;
   const restes = [...new Set(Object.values(doc).filter(v => typeof v === 'string').flatMap(v => v.match(/\[[^\]\n]{2,40}\]/g) || []))];
   if (restes.length && !window.confirm(`Champs encore à compléter : ${restes.join(', ')}.\n\nGénérer quand même ?`)) return;
@@ -1169,12 +1172,14 @@ async function genererPdf(kind, bouton) {
     const d = new Date(), p2 = n => String(n).padStart(2, '0');
     const code = String(D.ent.get(D.tem?.Entreprise)?.code || jsonTem()['demandeur.nom'] || 'CLIENT').replace(/[^\w-]+/g, '_');
     const jour = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
-    const nom = kind === 'attest'
+    const nom = kind === 'mandat'
+      ? `${jour}_${String(mandat.client || code).replace(/[^\w-]+/g, '_')}_Mandat_debours_${String(mandat.nomEvr || 'EVALUATEUR').replace(/[^\w-]+/g, '_')}.pdf`
+      : kind === 'attest'
       ? `${jour}_${code}_Attestation_deroulement_${PROG_NOMS[doc.prog] || 'EVAL'}.pdf`
       : kind === 'transfert'
       ? `${jour}_${code}_TEM-95_Transfert.pdf`
       : `${jour}_${code}_Courrier_Recevabilite_${doc.progs.map(p => PROG_NOMS[p]).join('-')}.pdf`;
-    const def = kind === 'attest' ? definitionAttest(doc, res) : kind === 'transfert' ? definitionTransfert(doc, res) : definitionCourrier(doc, res);
+    const def = kind === 'mandat' ? definitionMandat(doc, res) : kind === 'attest' ? definitionAttest(doc, res) : kind === 'transfert' ? definitionTransfert(doc, res) : definitionCourrier(doc, res);
     const pdf = window.pdfMake.createPdf(def, null, res.fonts, res.vfs);
     try { pdf.download(nom); } catch { pdf.open(); }
     status(`Document généré : ${nom}`);
@@ -1183,6 +1188,108 @@ async function genererPdf(kind, bouton) {
   } finally {
     bouton.disabled = false; bouton.textContent = lib;
   }
+}
+
+// ── Mandat de débours (évaluateur sous-traitant) ───────────────────────────
+// Texte repris du modèle « mandat de débours CERTI-TRUST France v261217.docx »
+// (06_Ressources/DOC CE/…/07_Formulaires et gabarits) : un mandat par mission et par évaluateur,
+// frais remboursés au réel sans majoration, dans un plafond TTC.
+
+let mandat = null;            // { evalId, evr, civ, client, nomEvr, date, dest, mission, refs, salut, corps, formule, signature }
+let signataireMandat = '';    // option du widget
+const PIED_MANDAT = ['CERTI-TRUST FRANCE – Société par Actions Simplifiée au capital de 10 000 euros – 33 avenue de Wagram – 75017 Paris',
+  '828 652 974 RCS Paris – APE 71.20B – N° de TVA FR60828652974'];
+
+// Évaluateurs affectés à l'évaluation (fiche mission + RE/ETA/ETM), sous-traitants en premier
+function evaluateursMission(evalId) {
+  const e = D.evalsLiees.find(x => x.id === evalId);
+  const idsEvr = new Set([...(D.blocsParEval.get(evalId) || []).filter(b => b.fonction !== 'OBS').map(b => b.evr),
+    e?.RE, e?.RE_saisi, ...ids(e?.ETA), ...ids(e?.ETM)].filter(Boolean));
+  return D.evaluateursTous.filter(x => idsEvr.has(x.id)).sort((a, b) => (a.ct - b.ct) || a.tri.localeCompare(b.tri, 'fr'));
+}
+
+function texteMandat(evalId, evrId, civ = 'M') {
+  const e = D.evalsLiees.find(x => x.id === evalId) || D.evalsLiees[0];
+  const liste = evaluateursMission(e.id);
+  const evr = liste.find(x => x.id === evrId) || liste.find(x => !x.ct) || liste[0] || null;
+  const c = CIVILITES[civ] || CIVILITES.M;
+  const ent = D.ent.get(e.Entreprise || D.tem?.Entreprise);
+  const client = val(jsonTem()['demandeur.nom']) || String(ent?.Denomination || '') || '[Nom Client]';
+  const d = new Date();
+  const dateLongue = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+  const nomEvr = evr ? evr.nom : '[Prénom NOM]';
+  return {
+    evalId: e.id, evr: evr?.id || 0, civ, client, nomEvr,
+    date: `Paris, le ${dateLongue}`,
+    dest: `${c.label} ${nomEvr}${evr?.emp && !evr.ct ? '\n' + evr.emp : ''}\n[adresse]`,
+    mission: `Mission ${client} – ordre de mission n° ${String(e.numero_ordre || '').trim() || e.Libelle || '[n° ordre de mission]'}`,
+    refs: 'Bon de commande n° [n° BC] · Facture fournisseur n° [n° facture]',
+    salut: `${c.label},`,
+    corps: [
+      `Les dépenses que vous engagerez pour la réalisation de la mission ci-dessus référencée font l’objet d’un « mandat de débours » de la part de CERTI-TRUST FRANCE, ci-après défini.`,
+      `1 – CERTI-TRUST FRANCE vous confie la mission de régler, en son nom et pour son compte, les frais et dépenses ci-après désignés (ci-dénommés « Débours »). Ces paiements sont effectués à titre d'avance et devront être remboursés dans les conditions prévues à l'article 4 du présent mandat.`,
+      `2 – Les Débours autorisés concernent : les frais de déplacement, les frais d’hôtel et de restauration, engagés selon la politique de frais de déplacement en vigueur chez CERTI-TRUST et dont vous reconnaissez avoir reçu copie.`,
+      `Pour la mission, objet du présent bon de commande, le plafond autorisé des Débours est de [XXX] € TTC.`,
+      `3 – À cette fin, vous vous engagez à :\n`
+        + `• conserver et transmettre tous les justificatifs originaux (factures, reçus, billets de transport, etc.) ;\n`
+        + `• n'engager aucune dépense au-delà du plafond autorisé sans accord préalable écrit du mandant ;\n`
+        + `• remettre un état récapitulatif des dépenses, sous la forme d’une note de débours (voir article 4 du présent mandat), dans un délai de 8 jours suivant la fin de la mission ;\n`
+        + `• ne percevoir aucune commission ou bénéfice sur les achats effectués au titre du présent mandat.`,
+      `Toute dépense non justifiée ou dépassant le plafond sans autorisation préalable restera à votre charge exclusive.`,
+      `4 – Sous réserve du respect des clauses 1, 2 et 3 précédentes, CERTI-TRUST FRANCE s'engage à vous rembourser la totalité des Débours effectivement engagés, sur présentation d’une « note de débours » récapitulative et des justificatifs originaux correspondants.`,
+      `5 – Le mandat de débours qui vous est accordé par CERTI-TRUST FRANCE dure le temps de la mission dont CERTI-TRUST FRANCE vous a passé commande.`,
+      `6 – Les conditions du présent mandat de débours sont de nature confidentielle pour vous et pour CERTI-TRUST FRANCE.`,
+    ].join('\n\n'),
+    formule: `Soyez ${civ === 'F' ? 'assurée' : 'assuré'}, ${c.label}, de notre parfaite considération.`,
+    signature: signataireMandat || '[Nom du signataire et qualité]\nPour CERTI-TRUST FRANCE',
+  };
+}
+
+function editeurMandat() {
+  const m = mandat, liste = evaluateursMission(m.evalId);
+  const champ = (k, titre, type = 'input', cls = '') => type === 'input'
+    ? `<div class="ligne"><label class="lbl">${titre}</label><input type="text" data-act="man-txt" data-k="${k}" value="${esc(m[k])}"></div>`
+    : `<div class="ligne"><label class="lbl">${titre}</label><textarea class="${cls}" data-act="man-txt" data-k="${k}">${esc(m[k])}</textarea></div>`;
+  return `<div class="courrier">
+    ${D.evalsLiees.length > 1 ? `<div class="ligne"><label class="lbl">Évaluation</label><span class="tog large" style="flex-wrap:wrap">${D.evalsLiees.map(e =>
+      `<button class="v-OUI${m.evalId === e.id ? ' on' : ''}" data-act="man-eval" data-v="${e.id}">${esc(e.Libelle || 'Évaluation ' + e.id)}</button>`).join('')}</span></div>` : ''}
+    <div class="ligne"><label class="lbl">Évaluateur</label>${liste.length ? `<span class="tog large" style="flex-wrap:wrap">${liste.map(x =>
+      `<button class="v-OUI${m.evr === x.id ? ' on' : ''}" data-act="man-evr" data-v="${x.id}" title="${esc(x.emp)}">${esc(x.nom)}${x.ct ? ' (Certi-Trust)' : ''}</button>`).join('')}</span>`
+      : '<span class="warn">Aucun évaluateur affecté à cette évaluation (fiche mission) : saisir le destinataire à la main.</span>'}</div>
+    <div class="ligne"><label class="lbl">Civilité</label><span class="tog large">${['M', 'F'].map(k =>
+      `<button class="v-OUI${m.civ === k ? ' on' : ''}" data-act="man-civ" data-v="${k}">${CIVILITES[k].label}</button>`).join('')}</span>
+      <span class="info">Changer l’évaluation, l’évaluateur ou la civilité regénère le texte.</span></div>
+    ${champ('date', 'Date')}
+    ${champ('dest', 'Destinataire', 'area', 'court')}
+    ${champ('mission', 'Mission')}
+    ${champ('refs', 'Références')}
+    ${champ('salut', 'Formule d’appel')}
+    ${champ('corps', 'Corps (« • » en début de ligne = liste)', 'area', 'corps')}
+    ${champ('formule', 'Formule de politesse')}
+    ${champ('signature', 'Signature', 'area', 'court')}
+    <div class="info">À compléter : adresse, n° de bon de commande, plafond TTC ([XXX]) ; supprimer « Facture fournisseur n° » si la facture n’existe pas encore.</div>
+    <div class="ligne"><button class="btn" data-act="man-pdf">📄 Générer le PDF</button>
+      <button class="btn sec2" data-act="man-sign" title="Mémorise la signature dans ce document Grist">Mémoriser la signature</button></div>
+  </div>`;
+}
+
+function ouvrirMandat() {
+  mandat = mandat ? null : texteMandat(D.evalsLiees[0].id);
+  render();
+}
+
+function definitionMandat(m, res) {
+  return { ...cadrePdf(res, 'Mandat de débours – ' + m.mission, PIED_MANDAT), content: [
+    { text: m.date, alignment: 'right' },
+    { text: m.dest, margin: [250, 26, 0, 0] },
+    { text: 'MANDAT DE DÉBOURS', alignment: 'center', bold: true, color: BLEU, fontSize: 13, margin: [0, 30, 0, 0] },
+    { text: m.mission, alignment: 'center', bold: true, margin: [0, 8, 0, 0] },
+    { text: m.refs, alignment: 'center', fontSize: 9, margin: [0, 4, 0, 0] },
+    { text: m.salut, margin: [0, 24, 0, 0] },
+    ...paragraphesPdf(m.corps),
+    { text: m.formule, margin: [0, 14, 0, 0] },
+    { text: m.signature, margin: [250, 36, 0, 0] },
+  ] };
 }
 
 // ── Attestation de déroulement des activités d'évaluation ─────────────────
@@ -1551,6 +1658,20 @@ main.addEventListener('click', async ev => {
   }
   if (act === 'cour-pdf') return genererPdf('courrier', b);
   if (act === 'attest') return ouvrirAttest();
+  if (act === 'mandat') return ouvrirMandat();
+  if (act === 'man-eval' || act === 'man-evr' || act === 'man-civ') {
+    const sig = mandat.signature;
+    const evalId = act === 'man-eval' ? +b.dataset.v : mandat.evalId;
+    const evr = act === 'man-evr' ? +b.dataset.v : act === 'man-eval' ? 0 : mandat.evr;
+    mandat = { ...texteMandat(evalId, evr, act === 'man-civ' ? b.dataset.v : mandat.civ), signature: sig };
+    return render();
+  }
+  if (act === 'man-pdf') return genererPdf('mandat', b);
+  if (act === 'man-sign') {
+    signataireMandat = mandat.signature;
+    await grist.setOption('signataireMandat', signataireMandat);
+    return status('Signature du mandat mémorisée pour les prochaines fois.');
+  }
   if (act === 'att-eval') { const sig = attest.signature; attest = { ...texteAttest(+b.dataset.v), signature: sig }; return render(); }
   if (act === 'att-pdf') return genererPdf('attest', b);
   if (act === 'att-sign') {
@@ -1584,6 +1705,7 @@ main.addEventListener('input', ev => {
   const el = ev.target;
   if (el.dataset.act === 'cour-txt' && courrier) courrier[el.dataset.k] = el.value;
   if (el.dataset.act === 'att-txt' && attest) attest[el.dataset.k] = el.value;
+  if (el.dataset.act === 'man-txt' && mandat) mandat[el.dataset.k] = el.value;
 });
 
 main.addEventListener('change', async ev => {
