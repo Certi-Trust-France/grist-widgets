@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calendrier des échéances de certification</title>
+<script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { color-scheme: light !important;
+          --marine:#32406C; --pale:#EDF0F6; --txt:#262B38; --bord:#D5DCEA; --gris:#7A7C7A;
+          --surv:#0e7490; --surv-bg:#cffafe; --ren:#b91c1c; --ren-bg:#fdecec; --lan:#c2410c; --lan-bg:#ffedd5;
+          --ok:#047857; --ok-bg:#d1fae5;
+          --za:#e11d1d; --zb:#1d1de1; --zc:#f5d000; }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { font: 12px/1.4 Montserrat, -apple-system, "Segoe UI", sans-serif; color: var(--txt); margin: 0; padding: 12px; background: #eef0f4; }
+  button, select { font: inherit; color: var(--txt); }
+  .entete { background: #fff; border: 1px solid var(--bord); border-radius: 6px; padding: 10px 12px; margin-bottom: 10px; }
+  .ligne1 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 15px; color: var(--marine); flex: 1; }
+  .annee { display: flex; align-items: center; gap: 4px; }
+  .annee b { font-size: 16px; color: var(--marine); min-width: 44px; text-align: center; }
+  .annee button, .outil { background: #fff; color: var(--marine); border: 1px solid var(--bord); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+  .filtres { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .filtres .lib { color: var(--gris); font-size: 11px; margin-left: 6px; }
+  .chip { border: 1px solid var(--bord); background: #fff; border-radius: 12px; padding: 1px 9px; font-size: 11px; cursor: pointer; }
+  .chip.on { background: var(--marine); border-color: var(--marine); color: #fff; }
+  .filtres select { border: 1px solid var(--bord); border-radius: 4px; padding: 1px 4px; background: #fff; font-size: 11px; }
+  .kpis { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .kpi { border: 1px solid var(--bord); border-radius: 6px; padding: 5px 10px; background: #fff; }
+  .kpi b { font-size: 17px; margin-right: 4px; }
+  .kpi span { color: var(--gris); font-size: 11px; }
+  .legende { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 10.5px; color: var(--gris); align-items: center; }
+  .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 3px; }
+  .affiche { background: #fff; border: 1px solid var(--bord); border-radius: 6px; padding: 8px; overflow-x: auto; }
+  .cols { display: grid; grid-template-columns: repeat(var(--nm), minmax(96px, 1fr)); gap: 0 3px; min-width: 1180px; }
+  .cols.v6 { min-width: 900px; }
+  .cols.v6 .c { height: 25px; font-size: 11px; }
+  .cols.v6 .c .tag { font-size: 10px; line-height: 17px; }
+  .vue { display: flex; border: 1px solid var(--bord); border-radius: 4px; overflow: hidden; }
+  .vue button { border: none; background: #fff; color: var(--marine); padding: 2px 9px; cursor: pointer; font-size: 11px; }
+  .vue button.on { background: var(--marine); color: #fff; }
+  .entm { text-align: center; font-weight: 700; color: var(--marine); font-size: 13px; letter-spacing: .5px; padding: 4px 0;
+          border: 1px solid var(--bord); border-radius: 4px 4px 0 0; background: var(--pale); text-transform: uppercase; }
+  .entm.courant { background: var(--marine); color: #fff; }
+  .entm small { display: block; font-weight: 400; font-size: 9.5px; text-transform: none; letter-spacing: 0; }
+  .c { position: relative; display: flex; align-items: center; gap: 3px; height: 21px; padding: 0 15px 0 3px;
+       border-bottom: 1px solid #e8ebf2; font-size: 10px; background: #fff; overflow: hidden; }
+  .c.vide { background: transparent; border-bottom-color: transparent; }
+  .c .js { flex: 0 0 26px; font-size: 8.5px; font-weight: 700; color: #545a68; text-transform: uppercase; }
+  .c .nj { flex: 0 0 15px; font-weight: 700; font-size: 11px; }
+  .c .sem { position: absolute; right: 17px; top: 2px; font-size: 9px; color: var(--gris); }
+  .c.sam { background: #e9ecf8; }
+  .c.dim { background: #9fc0f5; }
+  .c.dim .js, .c.dim .nj { color: #fff; }
+  .c.ferie { background: #a7f3a0; }
+  .c.auj { box-shadow: inset 0 0 0 2px var(--marine); }
+  .c .ev { flex: 1; min-width: 0; display: flex; gap: 2px; overflow: hidden; }
+  .c .tag { flex: 0 1 auto; min-width: 0; border-radius: 3px; padding: 0 4px 0 3px; font-size: 8.5px; font-weight: 600; color: var(--txt);
+            background: color-mix(in srgb, var(--p) 16%, #fff); border-left: 4px solid var(--p);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; line-height: 14px; }
+  .c .tag b { font-weight: 800; margin-right: 3px; }
+  .c .tag.s b { color: var(--surv); }
+  .c .tag.r b { color: var(--ren); }
+  .c .tag.l { background: #fff; outline: 1.5px dashed var(--lan); outline-offset: -1.5px; }
+  .c .tag.l b { color: var(--lan); }
+  .chip i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .pg { display: inline-block; border-left: 4px solid var(--p); background: color-mix(in srgb, var(--p) 16%, #fff); border-radius: 3px; padding: 0 5px; font-weight: 600; }
+  .c .tag.fait { opacity: .55; }
+  .mk { font-weight: 900; margin-right: 3px; font-size: 1.25em; line-height: 1; }
+  .mk.oui { color: var(--ok); } .mk.non { color: var(--ren); }
+  .c .tag.plus { background: var(--txt); color: #fff; border-left: none; flex: 0 0 auto; }
+  .vb { position: absolute; top: 0; bottom: -1px; width: 4px; }
+  .vb.va { right: 9px; background: var(--za); } .vb.vbb { right: 5px; background: var(--zb); } .vb.vc { right: 1px; background: var(--zc); }
+  .zones { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .zone { border-radius: 4px; padding: 3px 7px; font-size: 10px; font-weight: 600; max-width: 330px; }
+  .zone.a { background: var(--za); color: #fff; } .zone.b { background: var(--zb); color: #fff; } .zone.c { background: var(--zc); color: #000; }
+  .feries { display: flex; flex-wrap: wrap; gap: 0; margin-top: 8px; border: 1px solid var(--bord); border-radius: 4px; overflow: hidden; }
+  .feries div { flex: 1 1 90px; text-align: center; font-size: 9.5px; border-right: 1px solid var(--bord); }
+  .feries b { display: block; background: #a7f3a0; padding: 2px; }
+  .feries span { display: block; padding: 2px; }
+  .detail { background: #fff; border: 1px solid var(--bord); border-radius: 6px; padding: 10px 12px; margin-top: 10px; }
+  .detail h3 { margin: 0 0 6px; font-size: 12.5px; color: var(--marine); }
+  .detail table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .detail td, .detail th { padding: 3px 6px; border-bottom: 1px solid var(--pale); text-align: left; }
+  .detail th { color: var(--gris); font-weight: 600; font-size: 10.5px; }
+  .detail tr.flash td { background: #fff7d6; }
+  .t { border-radius: 3px; padding: 0 4px; font-weight: 700; font-size: 9.5px; }
+  .t.s { background: var(--surv-bg); color: var(--surv); } .t.r { background: var(--ren-bg); color: var(--ren); } .t.l { background: var(--lan-bg); color: var(--lan); }
+  .e { font-size: 10px; border-radius: 8px; padding: 0 6px; }
+  .e.ok { background: var(--ok-bg); color: var(--ok); } .e.pl { background: var(--pale); color: var(--marine); }
+  .e.ko { background: var(--ren-bg); color: var(--ren); } .e.af { background: #f3f4f6; color: var(--gris); }
+  .info { color: var(--gris); font-size: 11px; }
+  .erreur { color: var(--ren); background: var(--ren-bg); padding: 8px; border-radius: 6px; }
+</style>
+</head>
+<body>
+<div id="app"><div class="info">Chargement…</div></div>
+
+<script>
+// Vacances scolaires (élèves), source data.education.gouv.fr « fr-en-calendrier-scolaire », relevé le 2026-12-17.
+// Dates locales inclusives : du premier au dernier jour sans classe (l'API donne la veille 22/23 h UTC et le jour de reprise).
+const VACANCES = [
+  { z: 'ABC', lib: 'Noël',           du: '2026-12-19', au: '2027-01-03' },
+  { z: 'C',   lib: 'Hiver',          du: '2027-02-06', au: '2027-02-21' },
+  { z: 'A',   lib: 'Hiver',          du: '2027-02-13', au: '2027-02-28' },
+  { z: 'B',   lib: 'Hiver',          du: '2027-02-20', au: '2027-03-07' },
+  { z: 'C',   lib: 'Printemps',      du: '2027-04-03', au: '2027-04-18' },
+  { z: 'A',   lib: 'Printemps',      du: '2027-04-10', au: '2027-04-25' },
+  { z: 'B',   lib: 'Printemps',      du: '2027-04-17', au: '2027-05-02' },
+  { z: 'ABC', lib: 'Pont de l’Ascension', du: '2027-05-07', au: '2027-05-09' },
+  { z: 'ABC', lib: 'Été',            du: '2027-07-03', au: '2027-09-01' },
+  { z: 'ABC', lib: 'Toussaint',      du: '2027-10-23', au: '2027-11-07' },
+  { z: 'ABC', lib: 'Noël',           du: '2027-12-18', au: '2028-01-02' },
+];
+const ANNEES_VACANCES = [2027];
+
+const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+const TYPES = { s: 'Surveillance', r: 'Renouvellement', l: 'Lancer le renouvellement' };
+const COURT = { s: 'SURV', r: 'RENOUV', l: 'LANCER' };
+const CERT_INACTIFS = new Set(['withdrawn', 'expired']);
+
+const etat = {
+  annee: new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0),
+  types: new Set(['s', 'r', 'l']),
+  progs: new Set(),
+  delai: Number(localStorage.getItem('cal-ech-delai')) || 6,
+  moisSel: null,
+  vue: Number(localStorage.getItem('cal-ech-vue')) || 6,
+  debut: new Date().getMonth() >= 10 ? 0 : (new Date().getMonth() < 6 ? 0 : 6),
+  donnees: null,
+};
+
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const iso = d => d.toISOString().slice(0, 10);
+const dsDe = sec => (typeof sec === 'number' && sec) ? new Date(sec * 1000).toISOString().slice(0, 10) : null;
+const ajMois = (ds, n) => { const d = new Date(ds + 'T00:00:00Z'); const j = d.getUTCDate(); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + n);
+  const der = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate(); d.setUTCDate(Math.min(j, der)); return iso(d); };
+const fr = ds => ds ? `${ds.slice(8, 10)}/${ds.slice(5, 7)}/${ds.slice(0, 4)}` : '';
+const AUJ = iso(new Date());
+
+function feries(annee) {
+  const a = annee % 19, b = Math.floor(annee / 100), c = annee % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mois = Math.floor((h + l - 7 * m + 114) / 31), jour = ((h + l - 7 * m + 114) % 31) + 1;
+  const p = new Date(Date.UTC(annee, mois - 1, jour));
+  const dp = n => { const x = new Date(p); x.setUTCDate(x.getUTCDate() + n); return iso(x); };
+  return new Set([`${annee}-01-01`, dp(1), `${annee}-05-01`, `${annee}-05-08`, dp(39), dp(50), `${annee}-07-14`, `${annee}-08-15`, `${annee}-11-01`, `${annee}-11-11`, `${annee}-12-25`]);
+}
+
+function zonesVacances(ds) {
+  const z = new Set();
+  for (const v of VACANCES) if (ds >= v.du && ds <= v.au) for (const c of v.z) z.add(c);
+  return z;
+}
+
+// fetchTable renvoie des colonnes ({id: [...], Col: [...]}) : on les remet en lignes.
+function lignes(t) {
+  const cles = Object.keys(t);
+  return (t.id || []).map((_, i) => Object.fromEntries(cles.map(k => [k, t[k][i]])));
+}
+const refs = v => Array.isArray(v) && v[0] === 'L' ? v.slice(1) : [];
+
+async function charger() {
+  const [cyc, evs, lis, ent, prog] = await Promise.all(
+    ['Cycles_services', 'Evaluations', 'LIS_12', 'Entreprises', 'Programmes'].map(t => grist.docApi.fetchTable(t)));
+  const E = new Map(lignes(evs).map(r => [r.id, r]));
+  const L = new Map(lignes(lis).map(r => [r.id, r]));
+  const N = new Map(lignes(ent).map(r => [r.id, r.Denomination || ('#' + r.id)]));
+  const P = new Map(lignes(prog).map(r => [r.id, r.Nom_du_programme || ('#' + r.id)]));
+  const evals = [...E.values()];
+
+  // Une échéance est « couverte » par une évaluation du bon type, non annulée, sur le même client et programme,
+  // qui démarre après le début du cycle (ou rattachée explicitement au cycle).
+  const couverture = (c, type, rattachees) => {
+    const cand = evals.filter(e => e.Statut !== 'Annulé'
+      && (rattachees.includes(e.id) || (e.Entreprise === c.Denomination && e.Programme === c.Programme
+          && (!c.debut || (dsDe(e.Date_Debut_prevue) || dsDe(e.Date_fin_prevue) || '9999') >= c.debut)))
+      && refs(e.Type_d_evaluation).includes(type));
+    if (!cand.length) return null;
+    const e = cand.find(x => x.Statut === 'Terminé' || x.Terminee) || cand[0];
+    const fini = e.Statut === 'Terminé' || e.Terminee;
+    const debut = dsDe(e.Date_Debut_prevue);
+    return { id: e.id, lib: e.Libelle, fini, debut, statut: e.Statut };
+  };
+
+  const echeances = [];
+  for (const r of lignes(cyc)) {
+    const cert = L.get(r.Certificat);
+    if (cert && CERT_INACTIFS.has(cert.Statut)) continue;
+    const c = { id: r.id, Denomination: r.Denomination, Programme: r.Programme, debut: dsDe(r.date_debut_cycle) };
+    const client = N.get(r.Denomination) || '?', programme = P.get(r.Programme) || '?';
+    const surv = dsDe(r.Date_surveillance_certification), fin = dsDe(r.date_fin_certification);
+    if (surv) echeances.push({ cycle: r.id, type: 's', date: surv, client, programme,
+      cov: couverture(c, 'Surveillance', refs(r.eval_autres)), fin });
+    if (fin) echeances.push({ cycle: r.id, type: 'r', date: fin, client, programme,
+      cov: couverture(c, 'Renouvellement', r.eval_renouvellement ? [r.eval_renouvellement] : []), fin });
+  }
+  etat.donnees = { echeances, programmes: [...new Set(echeances.map(e => e.programme))].sort() };
+}
+
+// Les marques « lancer le renouvellement » dépendent du délai choisi : calculées à l'affichage.
+function echeancesVisibles() {
+  const out = [];
+  for (const e of etat.donnees.echeances) {
+    if (etat.progs.size && !etat.progs.has(e.programme)) continue;
+    if (e.type === 'r' && etat.types.has('l')) out.push({ ...e, type: 'l', date: ajMois(e.date, -etat.delai) });
+    if (etat.types.has(e.type)) out.push(e);
+  }
+  return out.filter(e => e.date.startsWith(String(etat.annee)));
+}
+
+function statut(e) {
+  if (e.cov && e.cov.fini) return { c: 'ok', t: 'faite' };
+  if (e.cov) return { c: 'pl', t: e.cov.debut ? 'planifiée ' + fr(e.cov.debut).slice(0, 5) : 'évaluation créée' };
+  if (e.date < AUJ) return { c: 'ko', t: e.type === 'l' ? 'non lancé' : 'en retard' };
+  return { c: 'af', t: 'à planifier' };
+}
+
+const JS3 = ['DIM', 'LUN', 'MAR', 'MER', 'JEU', 'VEN', 'SAM'];
+const ACADEMIES = {
+  a: 'Zone A : Besançon, Bordeaux, Clermont-Ferrand, Dijon, Grenoble, Limoges, Lyon, Poitiers',
+  b: 'Zone B : Aix-Marseille, Amiens, Lille, Nancy-Metz, Nantes, Nice, Normandie, Orléans-Tours, Reims, Rennes, Strasbourg',
+  c: 'Zone C : Créteil, Montpellier, Paris, Toulouse, Versailles',
+};
+function semaineIso(ds) {
+  const d = new Date(ds + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 4 - (d.getUTCDay() || 7));
+  return Math.ceil(((d - Date.UTC(d.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+}
+function nomsFeries(annee) {
+  const f = [...feries(annee)].sort();
+  const noms = { '01-01': 'Jour de l’An', '05-01': 'Fête du Travail', '05-08': 'Victoire 1945', '07-14': 'Fête nationale',
+    '08-15': 'Assomption', '11-01': 'Toussaint', '11-11': 'Armistice 1918', '12-25': 'Noël' };
+  const mobiles = ['Lundi de Pâques', 'Ascension', 'Lundi de Pentecôte'];
+  let k = 0;
+  return f.map(ds => ({ ds, nom: noms[ds.slice(5)] || mobiles[k++] }));
+}
+const COULEURS_PROG = { PASSI: '#7c3aed', PACS: '#0284c7', PDIS: '#ea580c', PRIS: '#db2777', PAMS: '#16a34a' };
+const RESERVE = ['#0d9488', '#ca8a04', '#64748b', '#9333ea', '#be123c'];
+const couleurProg = p => COULEURS_PROG[(p || '').toUpperCase()]
+  || RESERVE[[...(p || '')].reduce((h, c) => h + c.charCodeAt(0), 0) % RESERVE.length];
+const LETTRE = { s: 'S', r: 'R', l: 'L' };
+const court = n => n.replace(/\s*\(.*$/, '').replace(/\b(SAS|SA|SARL|France|FRANCE)\b/g, '').trim();
+
+function rendu() {
+  const app = document.getElementById('app');
+  if (!etat.donnees) return;
+  const ev = echeancesVisibles();
+  const parJour = new Map();
+  for (const e of ev) { if (!parJour.has(e.date)) parJour.set(e.date, []); parJour.get(e.date).push(e); }
+  const fer = feries(etat.annee);
+  const sansCouv = ev.filter(e => e.type !== 'l' && !e.cov).length;
+  const nb = t => ev.filter(e => e.type === t).length;
+  const A = etat.annee;
+
+  const visibles = etat.vue === 12 ? [...MOIS.keys()] : [...MOIS.keys()].slice(etat.debut, etat.debut + 6);
+  const colonnes = visibles.map(m => { const nom = MOIS[m];
+    const mm = String(m + 1).padStart(2, '0');
+    const nj = new Date(Date.UTC(A, m + 1, 0)).getUTCDate();
+    const duMois = ev.filter(e => e.date.slice(5, 7) === mm).length;
+    const nonPl = ev.filter(e => e.date.slice(5, 7) === mm && e.type !== 'l' && !e.cov).length;
+    let html = `<div class="entm ${AUJ.slice(0, 7) === `${A}-${mm}` ? 'courant' : ''}" data-act="mois" data-m="${m}" style="cursor:pointer" title="Voir la liste du mois">${nom}<small>${duMois ? duMois + ' échéance' + (duMois > 1 ? 's' : '') + (nonPl ? ` · <span style="color:var(--ren)">${nonPl} ✗</span>` : ' · <span style="color:var(--ok)">tout ✓</span>') : '—'}</small></div>`;
+    for (let j = 1; j <= 31; j++) {
+      if (j > nj) { html += '<div class="c vide"></div>'; continue; }
+      const ds = `${A}-${mm}-${String(j).padStart(2, '0')}`;
+      const w = new Date(ds + 'T00:00:00Z').getUTCDay();
+      const z = zonesVacances(ds);
+      const ici = (parJour.get(ds) || []).sort((x, y) => 'rsl'.indexOf(x.type) - 'rsl'.indexOf(y.type));
+      const cls = ['c', w === 6 ? 'sam' : '', w === 0 ? 'dim' : '', fer.has(ds) ? 'ferie' : '', ds === AUJ ? 'auj' : ''].filter(Boolean).join(' ');
+      const tags = ici.slice(0, ici.length > 2 ? 1 : 2).map(e => {
+        const st = statut(e);
+        return `<span class="tag ${e.type} ${st.c === 'ok' ? 'fait' : ''}" style="--p:${couleurProg(e.programme)}" data-cle="${e.date}|${e.cycle}|${e.type}" data-date="${e.date}" title="${esc(TYPES[e.type])} — ${esc(e.client)} · ${esc(e.programme)} — ${st.t}"><span class="mk ${e.cov ? 'oui' : 'non'}">${e.cov ? '✓' : '✗'}</span><b>${etat.vue === 6 ? COURT[e.type] : LETTRE[e.type]}</b>${esc(court(e.client))}</span>`;
+      }).join('') + (ici.length > 2 ? `<span class="tag plus" data-act="mois" data-m="${m}" title="${esc(ici.map(e => TYPES[e.type] + ' — ' + e.client).join('\n'))}">+${ici.length - 1}</span>` : '');
+      const titre = [fer.has(ds) ? 'Jour férié' : '', z.size ? 'Vacances scolaires zone ' + [...z].sort().join(', ') : ''].filter(Boolean).join(' · ');
+      html += `<div class="${cls}" title="${esc(titre)}"><span class="js">${JS3[w]}</span><span class="nj">${j}</span>
+        <span class="ev">${tags}</span>${w === 1 ? `<span class="sem">${semaineIso(ds)}</span>` : ''}
+        ${['a', 'b', 'c'].filter(k => z.has(k.toUpperCase())).map(k => `<span class="vb ${{ a: 'va', b: 'vbb', c: 'vc' }[k]}"></span>`).join('')}</div>`;
+    }
+    return `<div>${html}</div>`;
+  }).join('');
+
+  const sel = etat.moisSel;
+  const liste = ev.filter(e => sel == null ? visibles.includes(+e.date.slice(5, 7) - 1) : +e.date.slice(5, 7) === sel + 1)
+    .sort((x, y) => x.date.localeCompare(y.date) || x.client.localeCompare(y.client));
+  const lignesListe = liste.map(e => {
+    const st = statut(e);
+    return `<tr data-cle="${e.date}|${e.cycle}|${e.type}" data-cycle="${e.cycle}" style="cursor:pointer">
+      <td>${fr(e.date)}</td><td><span class="mk ${e.cov ? 'oui' : 'non'}">${e.cov ? '✓' : '✗'}</span> <span class="t ${e.type}">${COURT[e.type]}</span></td><td><b>${esc(e.client)}</b></td><td><span class="pg" style="--p:${couleurProg(e.programme)}">${esc(e.programme)}</span></td>
+      <td>${e.type === 'l' ? 'fin du certificat le ' + fr(e.fin) : ''}${e.cov ? esc(e.cov.lib || '') : ''}</td><td><span class="e ${st.c}">${st.t}</span></td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="info">Aucune échéance.</td></tr>';
+
+  const vacDispo = ANNEES_VACANCES.includes(A);
+  app.innerHTML = `
+    <div class="entete">
+      <div class="ligne1">
+        <h1>Échéances de certification ${A} — surveillances et renouvellements</h1>
+        <div class="vue"><button class="${etat.vue === 6 ? 'on' : ''}" data-act="vue" data-v="6">6 mois</button><button class="${etat.vue === 12 ? 'on' : ''}" data-act="vue" data-v="12">12 mois</button></div>
+        <div class="annee"><button data-act="an" data-d="-1">‹</button><b>${etat.vue === 6 ? (etat.debut ? 'juil.–déc. ' : 'janv.–juin ') + A : A}</b><button data-act="an" data-d="1">›</button></div>
+        <button class="outil" data-act="recharger" title="Relire les données Grist">↻</button>
+      </div>
+      <div class="filtres">
+        ${Object.entries(TYPES).map(([k, v]) => `<button class="chip ${etat.types.has(k) ? 'on' : ''}" data-act="type" data-t="${k}">${v}</button>`).join('')}
+        <span class="lib">Lancer</span>
+        <select data-act="delai">${[3, 4, 6, 9, 12].map(n => `<option value="${n}" ${n === etat.delai ? 'selected' : ''}>${n} mois</option>`).join('')}</select>
+        <span class="lib">avant la fin du certificat · Programmes :</span>
+        ${etat.donnees.programmes.map(p => `<button class="chip ${etat.progs.has(p) ? 'on' : ''}" data-act="prog" data-p="${esc(p)}"><i style="background:${couleurProg(p)}"></i>${esc(p)}</button>`).join('')}
+      </div>
+      <div class="kpis">
+        <div class="kpi"><b style="color:var(--surv)">${nb('s')}</b><span>surveillances</span></div>
+        <div class="kpi"><b style="color:var(--ren)">${nb('r')}</b><span>fins de certificat</span></div>
+        <div class="kpi"><b style="color:var(--lan)">${nb('l')}</b><span>renouvellements à lancer</span></div>
+        <div class="kpi"><b style="color:${sansCouv ? 'var(--ren)' : 'var(--ok)'}">${sansCouv} ${sansCouv ? '✗' : '✓'}</b><span>échéances pas encore planifiées</span></div>
+      </div>
+      <div class="legende">
+        <span><b style="color:var(--surv)">SURV</b> surveillance</span>
+        <span><b style="color:var(--ren)">RENOUV</b> fin de certificat</span>
+        <span><b style="color:var(--lan)">LANCER</b> (cadre pointillé) lancer le renouvellement</span>
+        <span><span class="mk oui">✓</span> évaluation planifiée ou faite · <span class="mk non">✗</span> pas encore planifiée</span>
+        <span>couleur = programme · pâle = déjà faite</span>
+        <span><i style="background:#a7f3a0"></i>jour férié</span>
+        <span>chiffre gris = n° de semaine</span>
+        ${vacDispo ? '' : `<span style="color:var(--ren)">vacances scolaires non chargées pour ${A}</span>`}
+      </div>
+    </div>
+    <div class="affiche">
+      <div class="cols ${etat.vue === 6 ? 'v6' : ''}" style="--nm:${visibles.length}">${colonnes}</div>
+      <div class="zones">${['a', 'b', 'c'].map(k => `<span class="zone ${k}">${ACADEMIES[k]}</span>`).join('')}</div>
+      <div class="feries">${nomsFeries(A).map(f => `<div><b>${f.nom}</b><span>${fr(f.ds)}</span></div>`).join('')}</div>
+    </div>
+    <div class="detail">
+      <h3>${sel == null ? 'Échéances ' + (etat.vue === 6 ? (etat.debut ? 'de juillet à décembre ' : 'de janvier à juin ') : '') + A : 'Échéances de ' + MOIS[sel].toLowerCase() + ' ' + A}
+        ${sel == null ? '' : '<button class="outil" data-act="mois" data-m="" style="margin-left:8px">voir toute l’année</button>'}</h3>
+      <table><thead><tr><th>Date</th><th>Type</th><th>Client</th><th>Programme</th><th>Détail</th><th>État</th></tr></thead>
+      <tbody>${lignesListe}</tbody></table>
+    </div>`;
+}
+
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-act]');
+  if (b) {
+    const a = b.dataset.act;
+    if (a === 'an') {
+      const d = Number(b.dataset.d);
+      if (etat.vue === 12) etat.annee += d;
+      else { const x = etat.annee * 2 + etat.debut / 6 + d; etat.annee = Math.floor(x / 2); etat.debut = (x % 2) * 6; }
+      etat.moisSel = null;
+    }
+    if (a === 'vue') { etat.vue = Number(b.dataset.v); localStorage.setItem('cal-ech-vue', etat.vue); }
+    if (a === 'type') etat.types.has(b.dataset.t) ? etat.types.delete(b.dataset.t) : etat.types.add(b.dataset.t);
+    if (a === 'prog') etat.progs.has(b.dataset.p) ? etat.progs.delete(b.dataset.p) : etat.progs.add(b.dataset.p);
+    if (a === 'mois') etat.moisSel = b.dataset.m === '' || etat.moisSel === Number(b.dataset.m) ? null : Number(b.dataset.m);
+    if (a === 'recharger') { await chargerEtAfficher(); return; }
+    if (a !== 'delai') rendu();
+    if (a === 'mois') document.querySelector('.detail').scrollIntoView({ behavior: 'smooth' });
+    return;
+  }
+  const tag = ev.target.closest('.tag[data-cle]');
+  if (tag) {
+    const cle = tag.dataset.cle;
+    etat.moisSel = Number(tag.dataset.date.slice(5, 7)) - 1;
+    rendu();
+    const tr = document.querySelector(`tr[data-cle="${CSS.escape(cle)}"]`);
+    if (tr) { tr.scrollIntoView({ block: 'center', behavior: 'smooth' }); tr.classList.add('flash'); setTimeout(() => tr.classList.remove('flash'), 1800); }
+    return;
+  }
+  const tr = ev.target.closest('tr[data-cycle]');
+  // Ne déplace le curseur que si le widget est posé sur la table Cycles_services ; sinon sans effet.
+  if (tr) { try { await grist.setCursorPos({ rowId: Number(tr.dataset.cycle) }); } catch (_) {} }
+});
+document.addEventListener('change', ev => {
+  if (ev.target.matches('[data-act="delai"]')) {
+    etat.delai = Number(ev.target.value);
+    localStorage.setItem('cal-ech-delai', etat.delai);
+    rendu();
+  }
+});
+
+async function chargerEtAfficher() {
+  try { await charger(); rendu(); }
+  catch (e) { document.getElementById('app').innerHTML = `<div class="erreur">Impossible de lire les données Grist : ${esc(e.message || e)}<br>Donner au widget l'accès complet au document : il lit plusieurs tables (il n'écrit rien).</div>`; }
+}
+
+grist.ready({ requiredAccess: 'full' });
+let premier = true;
+grist.onRecords(() => { if (premier) { premier = false; chargerEtAfficher(); } });
+setTimeout(() => { if (premier) { premier = false; chargerEtAfficher(); } }, 1500);
+</script>
+</body>
+</html>
