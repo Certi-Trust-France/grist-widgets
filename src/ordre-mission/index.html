@@ -102,8 +102,6 @@
   .prep .act-prep { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
   table.charge th, table.charge td { text-align:center; } table.charge td:first-child, table.charge th:first-child { text-align:left; }
   table.charge .dest { font-weight:700; background:#f3f6fc; }
-  table.charge .plan { color:var(--gris); font-size:11px; }
-  table.charge .ecart { color:var(--manque); font-weight:600; }
   .bonne { text-align:center; font-weight:700; color:var(--marine); margin:18px 0 10px; }
 </style>
 </head>
@@ -773,8 +771,8 @@ function chargeDe(t, act) {
 }
 const chargeSaisie = (t, act) => !!(P.odm && P.odm.charge && P.odm.charge[t] && a_(P.odm.charge[t], act));
 const totalDe = t => ACTIVITES.reduce((a, [act]) => a + (num(chargeDe(t, act)) || 0), 0);
-// Activités affichées : celles qui ont une charge (planning, saisie) ou une valeur dans le plan.
-const activitesVisibles = eq => ACTIVITES.filter(([act]) => eq.some(m => !vide(chargeDe(cle(m), act))) || (CHARGES.includes(act) && !vide(val(act))));
+// Activités affichées : celles qui ont une charge (planning ou saisie).
+const activitesVisibles = eq => ACTIVITES.filter(([act]) => eq.some(m => !vide(chargeDe(cle(m), act))));
 
 // Qualité : rôles du plan d'évaluation où figure la personne (nom ou trigramme).
 const LIB_ROLE = k => k === 'MEMBRE_RE' ? 'Responsable d’évaluation' : k === 'MEMBRE_ETA' ? 'Évaluateur technique (ETA)'
@@ -810,8 +808,6 @@ function messages(eq) {
   if (!eq.length) err.push('Aucun évaluateur : positionnez l’équipe au planning (page 63) ou dans le plan d’évaluation.');
   const sansMail = eq.filter(m => vide(m.mail)).map(cle); if (sansMail.length) warn.push(`Sans email (à corriger dans le plan d’évaluation ou dans Evaluateurs) : ${sansMail.join(', ')}.`);
   const sansJours = eq.filter(m => !totalDe(cle(m))).map(cle); if (sansJours.length) warn.push(`Aucun jour affecté : ${sansJours.join(', ')}.`);
-  const ecarts = activitesVisibles(eq).filter(([act]) => CHARGES.includes(act) && !vide(val(act)) && Math.abs((num(val(act)) || 0) - eq.reduce((a, m) => a + (num(chargeDe(cle(m), act)) || 0), 0)) > 0.001);
-  if (ecarts.length) warn.push(`Charge répartie différente du plan d’évaluation pour : ${ecarts.map(a => a[1]).join(', ')} (colonne « Plan »).`);
   if (!colEnvoi) warn.push(`La colonne Evaluations.${COL_ENVOI} n’existe pas : les envois seront tracés dans le plan, sans case cochée en page 48.`);
   return { err, warn };
 }
@@ -856,21 +852,18 @@ function rendreOdm(m, eq) {
   h += tableChamps('Entreprise à évaluer', SEC_ENTREPRISE);
   h += tableChamps('Évaluation', SEC_EVAL);
   h += tableChamps('Équipe d’évaluation', roles());
-  // Charge : activités du plan × évaluateurs, la colonne du destinataire en gras ; « Plan » = charge du plan d'évaluation
+  // Charge : activités × évaluateurs, la colonne du destinataire en gras
   const acts = activitesVisibles(eq);
-  h += `<table class="charge"><thead><tr><th class="bar" colspan="${eq.length + 2}">Charge (jours)</th></tr><tr class="sous"><th style="width:34%">Activité</th>`
-    + eq.map(x => `<th class="${cle(x) === t ? 'dest' : ''}">${esc(cle(x))}</th>`).join('') + '<th class="plan" title="Charge du plan d’évaluation">Plan</th></tr></thead><tbody>';
+  h += `<table class="charge"><thead><tr><th class="bar" colspan="${eq.length + 1}">Charge (jours)</th></tr><tr class="sous"><th style="width:34%">Activité</th>`
+    + eq.map(x => `<th class="${cle(x) === t ? 'dest' : ''}">${esc(cle(x))}</th>`).join('') + '</tr></thead><tbody>';
   for (const [act, lib] of acts) {
-    const somme = eq.reduce((a, x) => a + (num(chargeDe(cle(x), act)) || 0), 0);
-    const plan = CHARGES.includes(act) ? val(act) : '';
-    const ecart = !vide(plan) && Math.abs((num(plan) || 0) - somme) > 0.001;
     h += `<tr><td>${esc(lib)}</td>` + eq.map(x => {
       const tt = cle(x), v = chargeDe(tt, act), s = chargeSaisie(tt, act);
       return `<td class="v ${s ? 'saisi' : ''} ${tt === t ? 'dest' : ''}" data-cha="${esc(tt + '|' + act)}">${esc(v)}${s ? `<button class="raz" data-act="raz-odm" data-quoi="cha" data-t="${esc(tt + '|' + act)}" title="Revenir au planning">↺</button>` : ''}</td>`;
-    }).join('') + `<td class="plan ${ecart ? 'ecart' : ''}" title="${ecart ? 'Différent de la somme répartie (' + nombre(somme) + ')' : ''}">${esc(plan)}</td></tr>`;
+    }).join('') + '</tr>';
   }
-  h += '<tr class="total"><td>Total</td>' + eq.map(x => `<td class="${cle(x) === t ? 'dest' : ''}">${esc(nombre(totalDe(cle(x))))}</td>`).join('') + `<td class="plan">${esc(val('CHARGE_TOTAL'))}</td></tr></tbody></table>`;
-  h += '<div class="aide">Charge reprise du planning (unités d’œuvre où l’évaluateur est positionné) ; cliquer sur une case pour la corriger. La colonne « Plan » n’apparaît pas dans l’ordre de mission.</div>';
+  h += '<tr class="total"><td>Total</td>' + eq.map(x => `<td class="${cle(x) === t ? 'dest' : ''}">${esc(nombre(totalDe(cle(x))))}</td>`).join('') + '</tr></tbody></table>';
+  h += '<div class="aide">Charge reprise du planning (unités d’œuvre où l’évaluateur est positionné) ; cliquer sur une case pour la corriger.</div>';
   h += tableChamps('Dates', SEC_DATES);
   for (const [k, titre] of SEC_TEXTES) h += `<h3>${esc(titre)}</h3>${cellule(F(k, titre, 'x'), 'div', 'txt')}`;
   h += '<div class="bonne">Bonne évaluation</div>';
